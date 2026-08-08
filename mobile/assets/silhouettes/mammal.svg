@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Corps -->
+    <ellipse cx="95" cy="120" rx="55" ry="35"/>
+    <!-- Tête -->
+    <circle cx="150" cy="95" r="30"/>
+    <!-- Oreilles -->
+    <path d="M135 70 L128 45 L148 68 Z"/>
+    <path d="M160 68 L175 45 L168 72 Z"/>
+    <!-- Museau -->
+    <ellipse cx="175" cy="100" rx="14" ry="10"/>
+    <!-- Pattes -->
+    <rect x="55" y="145" width="14" height="35" rx="6"/>
+    <rect x="85" y="150" width="14" height="35" rx="6"/>
+    <rect x="115" y="150" width="14" height="35" rx="6"/>
+    <rect x="140" y="145" width="14" height="35" rx="6"/>
+    <!-- Queue -->
+    <path d="M45 110 Q15 100 20 130 Q25 150 50 140 Z"/>
+  </g>
+</svg>

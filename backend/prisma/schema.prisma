@@ -1,0 +1,70 @@
+// Schéma de base de données du Bestiaire Animaux.
+// Hébergement o2switch : MySQL/MariaDB.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// Une espèce du catalogue (alimentée depuis l'API iNaturalist).
+model Species {
+  id                Int       @id // id du taxon iNaturalist, réutilisé tel quel
+  name              String
+  scientificName    String
+  category          String // mammal, bird, reptile, amphibian, fish, insect, arachnid, mollusk
+  habitat           String
+  country           String
+  photoUrl          String?   @db.Text
+  observationsCount Int       @default(0)
+  wikipediaUrl      String?   @db.Text
+  description       String?   @db.Text
+  captures          Capture[]
+
+  @@index([country])
+}
+
+/// Un utilisateur de l'app.
+model User {
+  id           Int          @id @default(autoincrement())
+  email        String       @unique
+  password     String // hash bcrypt, jamais en clair
+  username     String
+  bio          String       @default("") @db.Text
+  avatarUrl    String?      @db.Text
+  country      String? // pays "principal" de l'utilisateur, pour les stats
+  friendCode   String       @unique
+  createdAt    DateTime     @default(now())
+  captures     Capture[]
+  friendships  Friendship[] @relation("UserFriendships")
+  friendOf     Friendship[] @relation("FriendOfUser")
+}
+
+/// Une capture : un utilisateur a photographié/identifié une espèce.
+model Capture {
+  id            Int      @id @default(autoincrement())
+  user          User     @relation(fields: [userId], references: [id])
+  userId        Int
+  species       Species  @relation(fields: [speciesId], references: [id])
+  speciesId     Int
+  photoData     Bytes?   @db.LongBlob // la photo elle-même, stockée en base
+  photoMimeType String?  @db.VarChar(50) // ex: "image/jpeg"
+  capturedAt    DateTime @default(now())
+
+  @@unique([userId, speciesId]) // un animal capturé une seule fois par utilisateur
+}
+
+/// Relation d'amitié entre deux utilisateurs.
+model Friendship {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation("UserFriendships", fields: [userId], references: [id])
+  userId    Int
+  friend    User     @relation("FriendOfUser", fields: [friendId], references: [id])
+  friendId  Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, friendId])
+}

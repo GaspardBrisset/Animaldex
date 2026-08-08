@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Abdomen -->
+    <ellipse cx="105" cy="115" rx="30" ry="25"/>
+    <!-- Céphalothorax -->
+    <circle cx="105" cy="80" r="16"/>
+    <!-- Pattes (8) -->
+    <g stroke="#4A4A4A" stroke-width="4" fill="none">
+      <path d="M90 90 Q55 80 40 60"/>
+      <path d="M88 100 Q50 100 30 95"/>
+      <path d="M88 112 Q50 120 30 130"/>
+      <path d="M90 122 Q55 140 40 160"/>
+      <path d="M120 90 Q155 80 170 60"/>
+      <path d="M122 100 Q160 100 180 95"/>
+      <path d="M122 112 Q160 120 180 130"/>
+      <path d="M120 122 Q155 140 170 160"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,94 @@
+const express = require('express');
+const multer = require('multer');
+const prisma = require('../db');
+const requireAuth = require('../middleware/requireAuth');
+const requireAuthFlexible = require('../middleware/requireAuthFlexible');
+
+const router = express.Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 }, // 8 Mo max par photo
+});
+
+// Liste des captures de l'utilisateur courant (sans les octets de l'image, juste les métadonnées)
+router.get('/', requireAuth, async (req, res, next) => {
+  try {
+    const captures = await prisma.capture.findMany({
+      where: { userId: req.userId },
+      include: { species: true },
+      orderBy: { capturedAt: 'desc' },
+    });
+
+    // On ne renvoie jamais photoData dans le JSON (trop lourd) : l'app charge
+    // la photo séparément via GET /api/captures/:id/photo
+    const withoutBlobs = captures.map(({ photoData, ...rest }) => rest);
+    res.json(withoutBlobs);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Créer/mettre à jour une capture, avec upload de la photo (multipart/form-data)
+router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => {
+  try {
+    const { animalId } = req.body;
+
+    if (!animalId) {
+      return res.status(400).json({ error: 'Le champ "animalId" est requis' });
+    }
+
+    const species = await prisma.species.findUnique({ where: { id: Number(animalId) } });
+    if (!species) {
+      return res.status(404).json({ error: 'Espèce introuvable, impossible de la capturer' });
+    }
+
+    const photoData = req.file ? req.file.buffer : undefined;
+    const photoMimeType = req.file ? req.file.mimetype : undefined;
+
+    const capture = await prisma.capture.upsert({
+      where: {
+        userId_speciesId: { userId: req.userId, speciesId: species.id },
+      },
+      update: {
+        photoData: photoData ?? undefined,
+        photoMimeType: photoMimeType ?? undefined,
+      },
+      create: {
+        userId: req.userId,
+        speciesId: species.id,
+        photoData: photoData ?? null,
+        photoMimeType: photoMimeType ?? null,
+      },
+      include: { species: true },
+    });
+
+    const { photoData: _omit, ...captureWithoutBlob } = capture;
+    res.status(201).json(captureWithoutBlob);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Sert l'image brute stockée en base pour une capture donnée.
+// Auth flexible (header ou ?token=) car utilisé directement dans Image.network.
+router.get('/:id/photo', requireAuthFlexible, async (req, res, next) => {
+  try {
+    const capture = await prisma.capture.findUnique({ where: { id: Number(req.params.id) } });
+
+    if (!capture || !capture.photoData) {
+      return res.status(404).json({ error: 'Photo introuvable' });
+    }
+
+    // Seul le propriétaire de la capture peut voir sa photo perso pour l'instant.
+    if (capture.userId !== req.userId) {
+      return res.status(403).json({ error: 'Accès refusé' });
+    }
+
+    res.set('Content-Type', capture.photoMimeType || 'image/jpeg');
+    res.send(capture.photoData);
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Corps -->
+    <ellipse cx="100" cy="110" rx="45" ry="38"/>
+    <!-- Yeux -->
+    <circle cx="75" cy="75" r="12"/>
+    <circle cx="115" cy="75" r="12"/>
+    <!-- Pattes arrière (repliées) -->
+    <path d="M55 135 Q30 140 25 165 Q45 170 60 150 Z"/>
+    <path d="M145 135 Q170 140 175 165 Q155 170 140 150 Z"/>
+    <!-- Pattes avant -->
+    <path d="M65 140 Q50 155 55 175 Q68 172 72 155 Z"/>
+    <path d="M135 140 Q150 155 145 175 Q132 172 128 155 Z"/>
+  </g>
+</svg>

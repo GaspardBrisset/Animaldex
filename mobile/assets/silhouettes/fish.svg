@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Corps -->
+    <ellipse cx="105" cy="100" rx="60" ry="32"/>
+    <!-- Queue -->
+    <path d="M45 100 L15 75 L20 100 L15 125 Z"/>
+    <!-- Nageoire dorsale -->
+    <path d="M90 70 L110 40 L125 72 Z"/>
+    <!-- Nageoire ventrale -->
+    <path d="M95 128 L110 155 L125 126 Z"/>
+    <!-- Oeil -->
+    <circle cx="150" cy="90" r="6" fill="#FFFFFF"/>
+  </g>
+</svg>

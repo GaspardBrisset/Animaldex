@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Corps sinueux -->
+    <path d="M30 130 Q60 90 100 120 Q140 150 170 100 Q175 95 172 88 Q165 90 160 100 Q135 135 100 108 Q65 82 35 118 Q28 124 30 130 Z"/>
+    <!-- Tête -->
+    <ellipse cx="175" cy="90" rx="16" ry="10"/>
+    <!-- Pattes avant -->
+    <rect x="120" y="118" width="8" height="22" rx="3"/>
+    <rect x="140" y="112" width="8" height="22" rx="3"/>
+    <!-- Pattes arrière -->
+    <rect x="55" y="118" width="8" height="22" rx="3"/>
+    <rect x="75" y="122" width="8" height="22" rx="3"/>
+    <!-- Queue -->
+    <path d="M32 128 Q10 135 15 155 Q20 150 32 132 Z"/>
+  </g>
+</svg>

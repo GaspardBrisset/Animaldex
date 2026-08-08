@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <g fill="#4A4A4A">
+    <!-- Corps -->
+    <ellipse cx="100" cy="115" rx="45" ry="35"/>
+    <!-- Tête -->
+    <circle cx="150" cy="85" r="22"/>
+    <!-- Bec -->
+    <path d="M170 82 L190 88 L170 96 Z"/>
+    <!-- Aile -->
+    <path d="M75 100 Q40 95 45 140 Q65 150 90 130 Z"/>
+    <!-- Queue -->
+    <path d="M55 120 L20 105 L25 135 L20 150 Z"/>
+    <!-- Pattes -->
+    <rect x="95" y="145" width="6" height="30"/>
+    <rect x="115" y="145" width="6" height="30"/>
+  </g>
+</svg>

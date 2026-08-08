@@ -1,0 +1,29 @@
+# Node / backend
+node_modules/
+npm-debug.log
+.env
+.env.local
+
+# Base de données locale (Prisma / SQLite)
+backend/prisma/*.db
+backend/prisma/migrations/dev/
+
+# Flutter / mobile
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/build/
+mobile/.packages
+mobile/*.iml
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+
+# OS / éditeurs
+.DS_Store
+.vscode/
+.idea/
+
+# Uploads / photos locales (si stockées en dev)
+backend/uploads/
