@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:camera/camera.dart';
@@ -6,17 +6,15 @@ import 'package:permission_handler/permission_handler.dart';
 import '../models/animal.dart';
 import '../services/api_service.dart';
 import '../utils/page_transitions.dart';
-import 'animal_detail_screen.dart';
 import 'human_easter_egg_screen.dart';
 import 'capture_reveal_screen.dart';
 
 enum _CameraFlowState { idle, capturing, identifying, confirming, notFound, permissionDenied }
 
 class CameraScreen extends StatefulWidget {
-  final List<Animal> animals;
   final String countryCode;
 
-  const CameraScreen({super.key, required this.animals, required this.countryCode});
+  const CameraScreen({super.key, required this.countryCode});
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -29,7 +27,7 @@ class _CameraScreenState extends State<CameraScreen> {
   Future<void>? _initializeControllerFuture;
 
   _CameraFlowState _state = _CameraFlowState.idle;
-  File? _lastPhoto;
+  Uint8List? _lastPhoto;
   List<IdentificationSuggestion> _suggestions = [];
   int _suggestionIndex = 0;
   bool _showFlash = false;
@@ -77,7 +75,8 @@ class _CameraScreenState extends State<CameraScreen> {
 
     try {
       final xFile = await _controller!.takePicture();
-      final photo = File(xFile.path);
+      // Octets en mémoire (pas de chemin de fichier) : fonctionne aussi sur le web.
+      final photo = await xFile.readAsBytes();
 
       setState(() {
         _lastPhoto = photo;
@@ -134,30 +133,22 @@ class _CameraScreenState extends State<CameraScreen> {
   Future<void> _confirmSuggestion() async {
     final suggestion = _suggestions[_suggestionIndex];
 
-    // On cherche l'animal complet (photo officielle, habitat, description...)
-    // dans la liste déjà chargée, en le faisant correspondre par id iNaturalist.
-    final matched = widget.animals.firstWhere(
-      (a) => a.id == suggestion.taxonId,
-      orElse: () => Animal(
-        id: suggestion.taxonId,
-        name: suggestion.name,
-        scientificName: suggestion.scientificName,
-        category: 'mammal',
-        habitat: 'Inconnu',
-        country: widget.countryCode,
-        observationsCount: 0,
-      ),
-    );
-
+    // Le serveur enregistre la capture et renvoie la fiche complète de l'animal
+    // (rangé "hors catalogue" s'il n'est pas dans le catalogue du pays).
+    final Animal animal;
     try {
-      await _apiService.capture(
-        animalId: matched.id,
+      animal = await _apiService.capture(
+        animalId: suggestion.taxonId,
         country: widget.countryCode,
         photo: _lastPhoto,
       );
     } catch (e) {
-      // On continue quand même vers la fiche même si la sauvegarde échoue,
-      // pour ne pas bloquer l'utilisateur ; à améliorer avec une vraie gestion d'erreur.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+      _resetToIdle();
+      return;
     }
 
     if (!mounted) return;
@@ -167,7 +158,7 @@ class _CameraScreenState extends State<CameraScreen> {
       fadeScaleRoute(
         CaptureRevealScreen(
           photo: _lastPhoto!,
-          animal: matched,
+          animal: animal,
         ),
       ),
     );
@@ -263,7 +254,7 @@ class _CameraScreenState extends State<CameraScreen> {
           if (_lastPhoto != null)
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.file(_lastPhoto!, height: 260, fit: BoxFit.cover),
+              child: Image.memory(_lastPhoto!, height: 260, fit: BoxFit.cover),
             ).animate().fadeIn(duration: 350.ms).scale(begin: const Offset(0.92, 0.92)),
           const SizedBox(height: 24),
           Text(

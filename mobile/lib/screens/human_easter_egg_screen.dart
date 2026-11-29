@@ -1,8 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 class HumanEasterEggScreen extends StatelessWidget {
-  final File photo;
+  final Uint8List photo;
   final VoidCallback onClose;
 
   const HumanEasterEggScreen({super.key, required this.photo, required this.onClose});
@@ -26,7 +26,7 @@ class HumanEasterEggScreen extends StatelessWidget {
                       0, 0, 0.9, 0, -10,
                       0, 0, 0, 1, 0,
                     ]),
-                    child: Image.file(photo, height: 280, width: double.infinity, fit: BoxFit.cover),
+                    child: Image.memory(photo, height: 280, width: double.infinity, fit: BoxFit.cover),
                   ),
                 ),
                 const SizedBox(height: 20),

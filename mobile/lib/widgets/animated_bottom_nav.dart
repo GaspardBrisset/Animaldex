@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class NavItem {
   final IconData icon;
@@ -7,8 +8,8 @@ class NavItem {
   const NavItem({required this.icon, required this.label});
 }
 
-/// Barre de navigation custom : icône qui grossit et change de couleur
-/// en douceur à la sélection, plutôt que le changement instantané par défaut.
+/// Barre de navigation "capsule" flottante façon menu de jeu : l'onglet
+/// actif s'illumine et son icône grossit en douceur.
 class AnimatedBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -24,62 +25,74 @@ class AnimatedBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E),
-        border: Border(top: BorderSide(color: Colors.white12, width: 0.5)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      color: kBgBottom,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: SafeArea(
         top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: List.generate(items.length, (index) {
-            final selected = index == currentIndex;
-            final item = items[index];
-
-            return GestureDetector(
-              onTap: () => onTap(index),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                decoration: BoxDecoration(
-                  color: selected ? Colors.green.withOpacity(0.15) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedScale(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutBack,
-                      scale: selected ? 1.15 : 1.0,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(
-                          item.icon,
-                          key: ValueKey(selected),
-                          color: selected ? Colors.green : Colors.white38,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
-                      style: TextStyle(
-                        color: selected ? Colors.green : Colors.white38,
-                        fontSize: 11,
-                        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                      child: Text(item.label),
-                    ),
-                  ],
-                ),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: kSurface,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: kSurfaceBorder),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
-            );
-          }),
+            ],
+          ),
+          child: Row(
+            children: List.generate(items.length, (index) {
+              final selected = index == currentIndex;
+              final item = items[index];
+
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () => onTap(index),
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      gradient: selected
+                          ? const LinearGradient(colors: [kAccent, kAccentAlt])
+                          : null,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: selected
+                          ? [BoxShadow(color: kAccent.withValues(alpha: 0.4), blurRadius: 12)]
+                          : const [],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedScale(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutBack,
+                          scale: selected ? 1.15 : 1.0,
+                          child: Icon(
+                            item.icon,
+                            color: selected ? Colors.black87 : Colors.white54,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
+                          style: gameHeading(
+                            size: 12,
+                            color: selected ? Colors.black87 : Colors.white54,
+                          ).copyWith(height: 1.1),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );

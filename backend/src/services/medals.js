@@ -17,29 +17,25 @@ function tierForPercentage(percent) {
 
 /**
  * Calcule, pour un utilisateur donné, sa progression et sa médaille
- * dans chaque pays qui a des espèces au catalogue.
+ * dans chaque pays qui a un catalogue d'espèces. Une espèce capturée compte
+ * dans tous les pays dont le catalogue la contient.
  */
 async function computeMedalsForUser(userId) {
-  const speciesByCountry = await prisma.species.groupBy({
-    by: ['country'],
-    _count: { id: true },
-  });
+  const [totals, captured] = await Promise.all([
+    prisma.speciesCountry.groupBy({ by: ['country'], _count: { _all: true } }),
+    prisma.speciesCountry.groupBy({
+      by: ['country'],
+      where: { species: { captures: { some: { userId } } } },
+      _count: { _all: true },
+    }),
+  ]);
 
-  const captures = await prisma.capture.findMany({
-    where: { userId },
-    select: { species: { select: { country: true } } },
-  });
+  const capturedByCountry = new Map(captured.map((r) => [r.country, r._count._all]));
 
-  const capturedByCountry = {};
-  for (const capture of captures) {
-    const country = capture.species.country;
-    capturedByCountry[country] = (capturedByCountry[country] || 0) + 1;
-  }
-
-  return speciesByCountry
+  return totals
     .map(({ country, _count }) => {
-      const totalSpecies = _count.id;
-      const capturedCount = capturedByCountry[country] || 0;
+      const totalSpecies = _count._all;
+      const capturedCount = capturedByCountry.get(country) || 0;
       const percentage = totalSpecies > 0 ? (capturedCount / totalSpecies) * 100 : 0;
 
       return {

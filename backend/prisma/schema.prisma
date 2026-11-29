@@ -10,21 +10,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Une espèce du catalogue (alimentée depuis l'API iNaturalist).
+/// Une espèce (alimentée depuis l'API iNaturalist). Elle peut appartenir à plusieurs
+/// pays : voir SpeciesCountry. `country` n'est que le pays du premier import
+/// ("XX" = ajoutée à la volée hors catalogue) et ne sert plus aux requêtes.
 model Species {
-  id                Int       @id // id du taxon iNaturalist, réutilisé tel quel
+  id                Int              @id // id du taxon iNaturalist, réutilisé tel quel
   name              String
   scientificName    String
-  category          String // mammal, bird, reptile, amphibian, fish, insect, arachnid, mollusk
+  category          String // mammal, bird, reptile, amphibian, fish, insect, arachnid, mollusk, other
   habitat           String
   country           String
-  photoUrl          String?   @db.Text
-  observationsCount Int       @default(0)
-  wikipediaUrl      String?   @db.Text
-  description       String?   @db.Text
+  photoUrl          String?          @db.Text
+  observationsCount Int              @default(0)
+  wikipediaUrl      String?          @db.Text
+  description       String?          @db.Text
   captures          Capture[]
+  countries         SpeciesCountry[]
 
   @@index([country])
+}
+
+/// Appartenance d'une espèce au catalogue d'un pays (une espèce peut être dans
+/// plusieurs pays : renard en France ET en Belgique).
+model SpeciesCountry {
+  speciesId         Int
+  species           Species @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  country           String  @db.VarChar(10)
+  observationsCount Int     @default(0) // popularité dans CE pays, sert à trier
+
+  @@id([speciesId, country])
+  @@index([country, observationsCount])
 }
 
 /// Un utilisateur de l'app.
@@ -41,6 +56,17 @@ model User {
   captures     Capture[]
   friendships  Friendship[] @relation("UserFriendships")
   friendOf     Friendship[] @relation("FriendOfUser")
+  avatar       UserAvatar?
+}
+
+/// Photo de profil d'un utilisateur, stockée en base (comme les photos de capture).
+/// Table séparée pour ne pas charger le BLOB à chaque lecture d'un User.
+model UserAvatar {
+  userId    Int      @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes    @db.LongBlob // JPEG 256x256 redimensionné côté serveur
+  mimeType  String   @db.VarChar(50)
+  updatedAt DateTime @updatedAt
 }
 
 /// Une capture : un utilisateur a photographié/identifié une espèce.

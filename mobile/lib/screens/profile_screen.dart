@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/user_profile.dart';
 import '../models/friend.dart';
 import '../models/stats.dart';
@@ -7,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../utils/page_transitions.dart';
 import '../utils/friend_phrases.dart';
+import '../utils/country_names.dart';
 import 'login_screen.dart';
 import 'friend_medals_screen.dart';
 import '../widgets/medal_badge.dart';
@@ -72,7 +74,7 @@ class _MeTab extends StatefulWidget {
 class _MeTabState extends State<_MeTab> {
   final ApiService _apiService = ApiService();
   final _usernameController = TextEditingController();
-  final _bioController = TextEditingController();
+  final _picker = ImagePicker();
 
   UserProfile? _profile;
   UserStats? _stats;
@@ -81,6 +83,7 @@ class _MeTabState extends State<_MeTab> {
   String? _selectedCountry;
   bool _loading = true;
   bool _saving = false;
+  bool _uploadingAvatar = false;
 
   @override
   void initState() {
@@ -93,7 +96,7 @@ class _MeTabState extends State<_MeTab> {
       final results = await Future.wait([
         _apiService.fetchProfile(),
         _apiService.fetchStats(),
-        _apiService.fetchCountries(),
+        _apiService.fetchCountries(all: true),
         _apiService.fetchMedals(),
       ]);
 
@@ -104,7 +107,6 @@ class _MeTabState extends State<_MeTab> {
         _countries = results[2] as List<Country>;
         _medals = results[3] as List<Medal>;
         _usernameController.text = profile.username;
-        _bioController.text = profile.bio;
         _selectedCountry = profile.country;
         _loading = false;
       });
@@ -118,7 +120,6 @@ class _MeTabState extends State<_MeTab> {
     try {
       final updated = await _apiService.updateProfile(
         username: _usernameController.text.trim(),
-        bio: _bioController.text.trim(),
         country: _selectedCountry,
       );
       setState(() => _profile = updated);
@@ -138,6 +139,26 @@ class _MeTabState extends State<_MeTab> {
     }
   }
 
+  /// Ouvre la galerie, envoie la photo choisie et met à jour l'avatar affiché.
+  Future<void> _changeAvatar() async {
+    try {
+      final picked = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1024);
+      if (picked == null) return; // annulé
+
+      setState(() => _uploadingAvatar = true);
+      final updated = await _apiService.uploadAvatar(await picked.readAsBytes(), picked.name);
+      if (mounted) setState(() => _profile = updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur : ${e.toString().replaceFirst('Exception: ', '')}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -150,32 +171,52 @@ class _MeTabState extends State<_MeTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: CircleAvatar(
-              radius: 48,
-              backgroundColor: Colors.grey.shade800,
-              backgroundImage: _profile?.avatarUrl != null
-                  ? NetworkImage(_profile!.avatarUrl!)
-                  : null,
-              child: _profile?.avatarUrl == null
-                  ? const Icon(Icons.person, size: 48, color: Colors.white38)
-                  : null,
+            child: GestureDetector(
+              onTap: _uploadingAvatar ? null : _changeAvatar,
+              child: Stack(
+                children: [
+                  CircleAvatar(
+                    radius: 52,
+                    backgroundColor: Colors.grey.shade800,
+                    backgroundImage: _profile?.avatarUrl != null
+                        ? NetworkImage(_profile!.avatarUrl!)
+                        : null,
+                    child: _uploadingAvatar
+                        ? const CircularProgressIndicator(strokeWidth: 3)
+                        : (_profile?.avatarUrl == null
+                            ? const Icon(Icons.person, size: 52, color: Colors.white38)
+                            : null),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFF121212), width: 3),
+                      ),
+                      child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          const Center(
+            child: Text(
+              'Touche la photo pour la changer',
+              style: TextStyle(color: Colors.white38, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 20),
           const Text('Pseudo', style: TextStyle(color: Colors.white54)),
           const SizedBox(height: 6),
           TextField(
             controller: _usernameController,
             style: const TextStyle(color: Colors.white),
-            decoration: _inputDecoration(),
-          ),
-          const SizedBox(height: 16),
-          const Text('Bio', style: TextStyle(color: Colors.white54)),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _bioController,
-            style: const TextStyle(color: Colors.white),
-            maxLines: 3,
             decoration: _inputDecoration(),
           ),
           const SizedBox(height: 16),
@@ -304,7 +345,7 @@ class _MeTabState extends State<_MeTab> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(stat.country, style: const TextStyle(color: Colors.white70)),
+                    Text(countryName(stat.country), style: const TextStyle(color: Colors.white70)),
                     Text('${stat.count}', style: const TextStyle(color: Colors.white70)),
                   ],
                 ),

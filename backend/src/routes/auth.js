@@ -55,20 +55,29 @@ router.post('/register', async (req, res, next) => {
 
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    // `identifier` = email ou pseudo ; `email` reste accepté pour compatibilité.
+    const identifier = req.body.identifier || req.body.email;
+    const { password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'email et password sont requis' });
+    if (!identifier || !password) {
+      return res.status(400).json({ error: 'identifiant et mot de passe requis' });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    // Le pseudo n'est pas unique en base : on teste le mot de passe sur chaque candidat.
+    const candidates = await prisma.user.findMany({
+      where: { OR: [{ email: identifier }, { username: identifier }] },
+    });
+
+    let user = null;
+    for (const candidate of candidates) {
+      if (await bcrypt.compare(password, candidate.password)) {
+        user = candidate;
+        break;
+      }
+    }
+
     if (!user) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
-    }
-
-    const passwordMatches = await bcrypt.compare(password, user.password);
-    if (!passwordMatches) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
     }
 
     const token = generateToken(user);

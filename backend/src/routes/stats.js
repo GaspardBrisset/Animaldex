@@ -7,25 +7,21 @@ router.use(requireAuth);
 
 router.get('/', async (req, res, next) => {
   try {
-    const captures = await prisma.capture.findMany({
-      where: { userId: req.userId },
-      select: { species: { select: { country: true } } },
-    });
+    const [totalCaptured, byCountryRows] = await Promise.all([
+      prisma.capture.count({ where: { userId: req.userId } }),
+      // Nombre d'espèces capturées présentes dans le catalogue de chaque pays.
+      prisma.speciesCountry.groupBy({
+        by: ['country'],
+        where: { species: { captures: { some: { userId: req.userId } } } },
+        _count: { _all: true },
+      }),
+    ]);
 
-    const countByCountry = {};
-    for (const capture of captures) {
-      const country = capture.species.country;
-      countByCountry[country] = (countByCountry[country] || 0) + 1;
-    }
-
-    const byCountry = Object.entries(countByCountry)
-      .map(([country, count]) => ({ country, count }))
+    const byCountry = byCountryRows
+      .map((r) => ({ country: r.country, count: r._count._all }))
       .sort((a, b) => b.count - a.count);
 
-    res.json({
-      totalCaptured: captures.length,
-      byCountry,
-    });
+    res.json({ totalCaptured, byCountry });
   } catch (err) {
     next(err);
   }

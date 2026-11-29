@@ -56,6 +56,30 @@ CREATE TABLE IF NOT EXISTS `Capture` (
 -- ALTER TABLE `Capture` ADD COLUMN `photoData` LONGBLOB NULL;
 -- ALTER TABLE `Capture` ADD COLUMN `photoMimeType` VARCHAR(50) NULL;
 
+-- Appartenance d'une espèce au catalogue d'un pays (une espèce peut être dans plusieurs pays).
+CREATE TABLE IF NOT EXISTS `SpeciesCountry` (
+  `speciesId` INT NOT NULL,
+  `country` VARCHAR(10) NOT NULL,
+  `observationsCount` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`speciesId`, `country`),
+  INDEX `idx_speciescountry_country` (`country`, `observationsCount`),
+  CONSTRAINT `fk_speciescountry_species` FOREIGN KEY (`speciesId`) REFERENCES `Species` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Si Species contient déjà des données (ancien schéma à un seul pays), à lancer une fois :
+-- INSERT IGNORE INTO `SpeciesCountry` (`speciesId`, `country`, `observationsCount`)
+--   SELECT `id`, `country`, `observationsCount` FROM `Species` WHERE `country` <> 'XX';
+
+-- Photo de profil (BLOB), séparée de User pour ne pas la charger à chaque lecture.
+CREATE TABLE IF NOT EXISTS `UserAvatar` (
+  `userId` INT NOT NULL,
+  `data` LONGBLOB NOT NULL,
+  `mimeType` VARCHAR(50) NOT NULL,
+  `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`userId`),
+  CONSTRAINT `fk_avatar_user` FOREIGN KEY (`userId`) REFERENCES `User` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `Friendship` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `userId` INT NOT NULL,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/auth_gate.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(const PokedexAnimauxApp());
@@ -13,14 +14,7 @@ class PokedexAnimauxApp extends StatelessWidget {
     return MaterialApp(
       title: 'Pokédex Animaux',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF121212),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.green,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: buildAppTheme(),
       home: const AuthGate(),
     );
   }

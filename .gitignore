@@ -27,3 +27,6 @@ mobile/ios/.symlinks/
 
 # Uploads / photos locales (si stockées en dev)
 backend/uploads/
+
+# Catalogue d'espèces généré (volumineux) : se régénère avec scripts/fetch-animals.js
+backend/src/data/

@@ -3,6 +3,7 @@ const multer = require('multer');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
 const requireAuthFlexible = require('../middleware/requireAuthFlexible');
+const { createOffCatalogSpecies } = require('../services/taxa');
 
 const router = express.Router();
 const upload = multer({
@@ -37,9 +38,15 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
       return res.status(400).json({ error: 'Le champ "animalId" est requis' });
     }
 
-    const species = await prisma.species.findUnique({ where: { id: Number(animalId) } });
+    let species = await prisma.species.findUnique({ where: { id: Number(animalId) } });
     if (!species) {
-      return res.status(404).json({ error: 'Espèce introuvable, impossible de la capturer' });
+      // Animal absent du catalogue (ex: vu au zoo) : on l'ajoute "hors catalogue"
+      // plutôt que de refuser la capture.
+      try {
+        species = await createOffCatalogSpecies(Number(animalId));
+      } catch (err) {
+        return res.status(err.status || 500).json({ error: err.message });
+      }
     }
 
     const photoData = req.file ? req.file.buffer : undefined;
@@ -59,10 +66,12 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
         photoData: photoData ?? null,
         photoMimeType: photoMimeType ?? null,
       },
-      include: { species: true },
+      include: { species: { include: { countries: { select: { country: true } } } } },
     });
 
     const { photoData: _omit, ...captureWithoutBlob } = capture;
+    const { countries, ...speciesFields } = capture.species;
+    captureWithoutBlob.species = { ...speciesFields, countries: countries.map((c) => c.country).sort() };
     res.status(201).json(captureWithoutBlob);
   } catch (err) {
     next(err);

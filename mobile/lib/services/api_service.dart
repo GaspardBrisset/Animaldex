@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/animal.dart';
+import '../models/collection.dart';
 import '../models/user_profile.dart';
 import '../models/friend.dart';
 import '../models/stats.dart';
@@ -45,34 +46,58 @@ class ApiService {
     };
   }
 
-  Future<List<Animal>> fetchAnimals(String countryCode) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/animals?country=$countryCode'),
-      headers: await _headers(),
-    );
+  /// Une page d'animaux, avec filtres appliqués côté serveur.
+  /// [owned] : 'all', 'owned' ou 'missing'. [query] ne trouve que les animaux découverts.
+  Future<AnimalPage> fetchAnimalsPage({
+    required String countryCode,
+    String? category,
+    bool offCatalog = false,
+    String owned = 'all',
+    String query = '',
+    int page = 1,
+    int limit = 60,
+  }) async {
+    final uri = Uri.parse('$baseUrl/animals').replace(queryParameters: {
+      'country': countryCode,
+      if (category != null) 'category': category,
+      if (offCatalog) 'scope': 'offcatalog',
+      'owned': owned,
+      if (query.trim().isNotEmpty) 'q': query.trim(),
+      'page': '$page',
+      'limit': '$limit',
+    });
+
+    final response = await http.get(uri, headers: await _headers());
 
     if (response.statusCode != 200) {
       throw Exception('Erreur lors du chargement des animaux (${response.statusCode})');
     }
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final List<dynamic> animalsJson = data['animals'] as List<dynamic>;
-
-    return animalsJson
-        .map((json) => Animal.fromJson(
-              json as Map<String, dynamic>,
-              captured: json['captured'] as bool? ?? false,
-              userPhotoUrl: json['userPhotoUrl'] as String?,
-            ))
-        .toList();
+    return AnimalPage.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
+  /// Compteurs par catégorie (onglets + progression globale).
+  Future<CollectionSummary> fetchSummary(String countryCode) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/animals/summary?country=$countryCode'),
+      headers: await _headers(),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors du chargement du bestiaire (${response.statusCode})');
+    }
+
+    return CollectionSummary.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+
   /// Envoie une photo au backend pour identification de l'espèce.
-  Future<List<IdentificationSuggestion>> identifyAnimal(File photo) async {
+  /// La photo est passée en octets (et non en fichier) pour fonctionner aussi sur le web.
+  Future<List<IdentificationSuggestion>> identifyAnimal(Uint8List photo) async {
     final token = await _authService.getToken();
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/identify'));
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
-    request.files.add(await http.MultipartFile.fromPath('photo', photo.path));
+    request.files.add(http.MultipartFile.fromBytes('photo', photo, filename: 'photo.jpg'));
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
@@ -89,10 +114,12 @@ class ApiService {
         .toList();
   }
 
-  Future<void> capture({
+  /// Enregistre la capture et renvoie l'animal (le serveur l'ajoute "hors catalogue"
+  /// s'il n'est pas dans le catalogue du pays). Lève une erreur au message lisible.
+  Future<Animal> capture({
     required int animalId,
     required String country,
-    File? photo,
+    Uint8List? photo,
   }) async {
     final token = await _authService.getToken();
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/captures'));
@@ -100,15 +127,19 @@ class ApiService {
     request.fields['animalId'] = animalId.toString();
     request.fields['country'] = country;
     if (photo != null) {
-      request.files.add(await http.MultipartFile.fromPath('photo', photo.path));
+      request.files.add(http.MultipartFile.fromBytes('photo', photo, filename: 'photo.jpg'));
     }
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
 
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+
     if (response.statusCode != 201) {
-      throw Exception('Erreur lors de la capture (${response.statusCode})');
+      throw Exception(body['error'] ?? 'Erreur lors de la capture (${response.statusCode})');
     }
+
+    return Animal.fromJson(body['species'] as Map<String, dynamic>, captured: true);
   }
 
   Future<UserProfile> fetchProfile() async {
@@ -123,13 +154,12 @@ class ApiService {
 
   Future<UserProfile> updateProfile({
     required String username,
-    required String bio,
     String? country,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/profile'),
       headers: await _headers(),
-      body: jsonEncode({'username': username, 'bio': bio, 'country': country}),
+      body: jsonEncode({'username': username, 'country': country}),
     );
 
     if (response.statusCode != 200) {
@@ -139,8 +169,30 @@ class ApiService {
     return UserProfile.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
-  Future<List<Country>> fetchCountries() async {
-    final response = await http.get(Uri.parse('$baseUrl/countries'), headers: await _headers());
+  /// Envoie une nouvelle photo de profil (octets, compatible web et mobile).
+  Future<UserProfile> uploadAvatar(List<int> bytes, String filename) async {
+    final token = await _authService.getToken();
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/profile/avatar'));
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(http.MultipartFile.fromBytes('avatar', bytes, filename: filename));
+
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors de l\'envoi de la photo (${response.statusCode})');
+    }
+
+    return UserProfile.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  /// Pays proposés dans le Bestiaire : la France, plus ceux dont le catalogue contient
+  /// une espèce déjà capturée. Avec [all] : tous les pays qui ont un catalogue.
+  Future<List<Country>> fetchCountries({bool all = false}) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/countries${all ? '?all=true' : ''}'),
+      headers: await _headers(),
+    );
 
     if (response.statusCode != 200) {
       throw Exception('Erreur lors du chargement des pays (${response.statusCode})');

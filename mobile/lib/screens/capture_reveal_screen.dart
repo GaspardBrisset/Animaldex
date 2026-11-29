@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../models/animal.dart';
@@ -8,7 +8,7 @@ import 'animal_detail_screen.dart';
 /// Écran de transition entre la confirmation d'une capture et sa fiche
 /// détaillée : effet de brillance + étincelles, comme une "révélation".
 class CaptureRevealScreen extends StatefulWidget {
-  final File photo;
+  final Uint8List photo;
   final Animal animal;
 
   const CaptureRevealScreen({super.key, required this.photo, required this.animal});
@@ -91,7 +91,7 @@ class _CaptureRevealScreenState extends State<CaptureRevealScreen> {
                 child: SizedBox(
                   width: 220,
                   height: 220,
-                  child: Image.file(widget.photo, fit: BoxFit.cover),
+                  child: Image.memory(widget.photo, fit: BoxFit.cover),
                 ),
               )
                   .animate()

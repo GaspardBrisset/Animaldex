@@ -5,6 +5,9 @@ class Animal {
   final String category;
   final String habitat;
   final String country;
+
+  /// Pays dont le catalogue contient cette espèce (ex: ['BE', 'FR']).
+  final List<String> countries;
   final String? photoUrl;
   final int observationsCount;
   final String? wikipediaUrl;
@@ -19,6 +22,7 @@ class Animal {
     required this.category,
     required this.habitat,
     required this.country,
+    this.countries = const [],
     this.photoUrl,
     required this.observationsCount,
     this.wikipediaUrl,
@@ -35,6 +39,10 @@ class Animal {
       category: json['category'] as String,
       habitat: json['habitat'] as String? ?? 'Inconnu',
       country: json['country'] as String,
+      countries: [
+        for (final c in (json['countries'] as List<dynamic>? ?? const []))
+          c is String ? c : (c as Map<String, dynamic>)['country'] as String,
+      ],
       photoUrl: json['photoUrl'] as String?,
       observationsCount: json['observationsCount'] as int? ?? 0,
       wikipediaUrl: json['wikipediaUrl'] as String?,
@@ -52,6 +60,7 @@ class Animal {
       category: category,
       habitat: habitat,
       country: country,
+      countries: countries,
       photoUrl: photoUrl,
       observationsCount: observationsCount,
       wikipediaUrl: wikipediaUrl,

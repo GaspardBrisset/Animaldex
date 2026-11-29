@@ -12,6 +12,7 @@ const authRoutes = require('./routes/auth');
 const statsRoutes = require('./routes/stats');
 const medalsRoutes = require('./routes/medals');
 const usersRoutes = require('./routes/users');
+const avatarsRoutes = require('./routes/avatars');
 
 const app = express();
 app.use(cors());
@@ -27,6 +28,7 @@ app.use('/api/friends', friendsRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/medals', medalsRoutes);
 app.use('/api/users', usersRoutes);
+app.use('/api/avatars', avatarsRoutes);
 
 app.get('/', (req, res) => {
   res.json({ status: 'ok', message: 'Pokédex Animaux API' });

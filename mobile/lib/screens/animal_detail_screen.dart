@@ -1,6 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../models/animal.dart';
+import '../utils/country_names.dart';
 import '../widgets/authenticated_network_image.dart';
 
 const List<double> _grayscaleMatrix = [
@@ -13,7 +15,7 @@ const List<double> _grayscaleMatrix = [
 class AnimalDetailScreen extends StatefulWidget {
   final Animal animal;
   /// Photo tout juste prise par l'utilisateur (flux caméra), pas encore hébergée.
-  final File? localUserPhoto;
+  final Uint8List? localUserPhoto;
   /// Si fourni, affiche un bouton central de fermeture au lieu du comportement par défaut.
   final VoidCallback? onClose;
 
@@ -134,11 +136,16 @@ class _LockedPhoto extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         animal.photoUrl != null
-            ? ColorFiltered(
-                colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
-                child: Opacity(
-                  opacity: 0.4,
-                  child: Image.network(animal.photoUrl!, fit: BoxFit.cover),
+            ? ClipRect(
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: ColorFiltered(
+                    colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
+                    child: Opacity(
+                      opacity: 0.5,
+                      child: Image.network(animal.photoUrl!, fit: BoxFit.cover),
+                    ),
+                  ),
                 ),
               )
             : Container(color: Colors.grey.shade900),
@@ -180,7 +187,7 @@ class _LockedInfo extends StatelessWidget {
 /// Carrousel swipable : photo perso (page 0) <-> photo officielle (page 1)
 class _CapturedPhotoCarousel extends StatelessWidget {
   final Animal animal;
-  final File? localUserPhoto;
+  final Uint8List? localUserPhoto;
   final PageController pageController;
   final ValueChanged<int> onPageChanged;
 
@@ -199,7 +206,7 @@ class _CapturedPhotoCarousel extends StatelessWidget {
       children: [
         // Page 0 : la photo prise par l'utilisateur (locale si dispo, sinon hébergée)
         if (localUserPhoto != null)
-          Image.file(localUserPhoto!, fit: BoxFit.cover)
+          Image.memory(localUserPhoto!, fit: BoxFit.cover)
         else if (animal.userPhotoUrl != null)
           AuthenticatedNetworkImage(url: animal.userPhotoUrl!)
         else
@@ -241,7 +248,12 @@ class _UnlockedInfo extends StatelessWidget {
         const SizedBox(height: 20),
         _InfoRow(label: 'Catégorie', value: animal.category),
         _InfoRow(label: 'Lieu de vie', value: animal.habitat),
-        _InfoRow(label: 'Pays', value: animal.country),
+        _InfoRow(
+          label: 'Pays',
+          value: animal.countries.isEmpty
+              ? 'Hors catalogue'
+              : animal.countries.map(countryName).join(', '),
+        ),
         _InfoRow(label: 'Observations', value: '${animal.observationsCount}'),
         if (animal.description != null) ...[
           const SizedBox(height: 16),

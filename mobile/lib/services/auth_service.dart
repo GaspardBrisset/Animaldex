@@ -34,11 +34,12 @@ class AuthService {
     await _storage.write(key: _tokenKey, value: data['token'] as String);
   }
 
-  Future<void> login({required String email, required String password}) async {
+  /// [identifier] = email ou pseudo.
+  Future<void> login({required String identifier, required String password}) async {
     final response = await http.post(
       Uri.parse('$baseUrl/auth/login'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
+      body: jsonEncode({'identifier': identifier, 'password': password}),
     );
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
