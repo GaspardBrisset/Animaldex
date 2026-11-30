@@ -6,34 +6,20 @@ import '../models/stats.dart';
 import '../models/medal.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/page_transitions.dart';
 import '../utils/friend_phrases.dart';
 import '../utils/country_names.dart';
 import 'login_screen.dart';
 import 'friend_medals_screen.dart';
+import 'friend_stats_screen.dart';
+import 'settings_screen.dart';
+import 'achievements_screen.dart';
+import '../widgets/level_card.dart';
 import '../widgets/medal_badge.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,24 +28,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       appBar: AppBar(
         title: const Text('Profil'),
         backgroundColor: const Color(0xFF1E1E1E),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.green,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white38,
-          tabs: const [
-            Tab(text: 'Moi', icon: Icon(Icons.person)),
-            Tab(text: 'Amis', icon: Icon(Icons.group)),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          _MeTab(),
-          _FriendsTab(),
-        ],
-      ),
+      body: const _MeTab(),
     );
   }
 }
@@ -170,6 +140,14 @@ class _MeTabState extends State<_MeTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              tooltip: 'Réglages',
+              onPressed: () => Navigator.push(context, fadeScaleRoute(const SettingsScreen())),
+              icon: const Icon(Icons.settings_rounded, color: Colors.white70),
+            ),
+          ),
           Center(
             child: GestureDetector(
               onTap: _uploadingAvatar ? null : _changeAvatar,
@@ -234,6 +212,20 @@ class _MeTabState extends State<_MeTab> {
             onChanged: (value) => setState(() => _selectedCountry = value),
           ),
           const SizedBox(height: 24),
+          if (_stats?.progress != null) ...[
+            LevelCard(progress: _stats!.progress!),
+            const SizedBox(height: 16),
+          ],
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, fadeScaleRoute(const AchievementsScreen())),
+            icon: const Icon(Icons.emoji_events_rounded, color: kGold),
+            label: const Text('Mes succès', style: TextStyle(color: kGold)),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: kGold.withValues(alpha: 0.6)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (_stats != null) _buildStatsCard(),
           if (_medals.isNotEmpty) ...[
             const SizedBox(height: 24),
@@ -352,272 +344,6 @@ class _MeTabState extends State<_MeTab> {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _FriendsTab extends StatefulWidget {
-  const _FriendsTab();
-
-  @override
-  State<_FriendsTab> createState() => _FriendsTabState();
-}
-
-class _FriendsTabState extends State<_FriendsTab> {
-  final ApiService _apiService = ApiService();
-  final _codeController = TextEditingController();
-
-  List<Friend> _friends = [];
-  bool _loading = true;
-  bool _searching = false;
-  bool _adding = false;
-  UserSearchResult? _searchResult;
-  String? _searchError;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadFriends();
-  }
-
-  Future<void> _loadFriends() async {
-    try {
-      final friends = await _apiService.fetchFriends();
-      setState(() {
-        _friends = friends;
-        _loading = false;
-      });
-    } catch (e) {
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _search() async {
-    final code = _codeController.text.trim();
-    if (code.isEmpty) return;
-
-    setState(() {
-      _searching = true;
-      _searchError = null;
-      _searchResult = null;
-    });
-
-    try {
-      final result = await _apiService.searchUserByCode(code);
-      setState(() => _searchResult = result);
-    } catch (e) {
-      setState(() => _searchError = e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => _searching = false);
-    }
-  }
-
-  Future<void> _confirmAdd() async {
-    if (_searchResult == null) return;
-
-    setState(() => _adding = true);
-    try {
-      final friend = await _apiService.addFriend(_searchResult!.friendCode);
-      setState(() {
-        _friends.add(friend);
-        _searchResult = null;
-        _codeController.clear();
-      });
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur : $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _adding = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _codeController,
-                  textCapitalization: TextCapitalization.characters,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Code ami (ex: ABC123)',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    prefixIcon: const Icon(Icons.search, color: Colors.white38),
-                    filled: true,
-                    fillColor: const Color(0xFF1E1E1E),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  ),
-                  onSubmitted: (_) => _search(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: _searching ? null : _search,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                child: _searching
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.search),
-              ),
-            ],
-          ),
-        ),
-        if (_searchError != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_searchError!, style: const TextStyle(color: Colors.redAccent)),
-          ),
-        if (_searchResult != null) _buildSearchResultCard(),
-        const Divider(color: Colors.white12, height: 24),
-        Expanded(
-          child: _friends.isEmpty
-              ? const Center(
-                  child: Text(
-                    'Aucun ami pour l\'instant.\nCherche un code ami pour commencer !',
-                    style: TextStyle(color: Colors.white38),
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _friends.length,
-                  separatorBuilder: (_, __) => const Divider(color: Colors.white12),
-                  itemBuilder: (context, index) {
-                    final friend = _friends[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Gauche : photo de l'animal trouvé + nom de l'ami
-                          Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: Colors.grey.shade800,
-                                backgroundImage: friend.avatarUrl != null
-                                    ? NetworkImage(friend.avatarUrl!)
-                                    : null,
-                                child: friend.avatarUrl == null
-                                    ? const Icon(Icons.person, color: Colors.white38)
-                                    : null,
-                              ),
-                              const SizedBox(height: 4),
-                              SizedBox(
-                                width: 70,
-                                child: Text(
-                                  friend.username,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(width: 14),
-                          // Centre : la petite phrase sur sa dernière découverte
-                          Expanded(
-                            child: Text(
-                              friendDiscoveryPhrase(
-                                username: friend.username,
-                                latestAnimalName: friend.latestAnimalName,
-                                seed: friend.id,
-                              ),
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontStyle: FontStyle.italic,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          // Droite : bouton pour voir le profil (médailles) de l'ami
-                          IconButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                fadeScaleRoute(
-                                  FriendMedalsScreen(
-                                    friendId: friend.id,
-                                    friendUsername: friend.username,
-                                  ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.arrow_forward_ios, color: Colors.white38, size: 16),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSearchResultCard() {
-    final result = _searchResult!;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green.shade400),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: Colors.grey.shade800,
-            backgroundImage: result.avatarUrl != null ? NetworkImage(result.avatarUrl!) : null,
-            child: result.avatarUrl == null
-                ? const Icon(Icons.person, color: Colors.white38)
-                : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(result.username, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                Text('Code : ${result.friendCode}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
-              ],
-            ),
-          ),
-          if (result.alreadyFriend)
-            const Text('Déjà ami', style: TextStyle(color: Colors.white38))
-          else
-            ElevatedButton(
-              onPressed: _adding ? null : _confirmAdd,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-              child: Text(_adding ? '...' : 'Ajouter'),
-            ),
         ],
       ),
     );

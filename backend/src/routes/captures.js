@@ -4,6 +4,8 @@ const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
 const requireAuthFlexible = require('../middleware/requireAuthFlexible');
 const { createOffCatalogSpecies } = require('../services/taxa');
+const { computeProfileStats } = require('../services/profileStats');
+const { getThresholds, rarityFor } = require('../services/rarity');
 
 const router = express.Router();
 const upload = multer({
@@ -52,6 +54,10 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
     const photoData = req.file ? req.file.buffer : undefined;
     const photoMimeType = req.file ? req.file.mimetype : undefined;
 
+    // Progression avant/après : l'écart donne l'XP gagnée par cette capture
+    // (0 si l'animal était déjà capturé et qu'on ne fait que changer la photo).
+    const before = (await computeProfileStats(req.userId)).progress;
+
     const capture = await prisma.capture.upsert({
       where: {
         userId_speciesId: { userId: req.userId, speciesId: species.id },
@@ -66,12 +72,31 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
         photoData: photoData ?? null,
         photoMimeType: photoMimeType ?? null,
       },
-      include: { species: { include: { countries: { select: { country: true } } } } },
+      include: { species: { include: { countries: { select: { country: true, observationsCount: true } } } } },
     });
+
+    const after = (await computeProfileStats(req.userId)).progress;
+
+    // Rareté mesurée dans le pays où l'espèce est la plus observée (hors catalogue = commun).
+    let rarity = 'common';
+    if (capture.species.countries.length > 0) {
+      const main = capture.species.countries.reduce((a, b) => (b.observationsCount > a.observationsCount ? b : a));
+      rarity = rarityFor(main.observationsCount, await getThresholds(main.country));
+    }
 
     const { photoData: _omit, ...captureWithoutBlob } = capture;
     const { countries, ...speciesFields } = capture.species;
-    captureWithoutBlob.species = { ...speciesFields, countries: countries.map((c) => c.country).sort() };
+    captureWithoutBlob.species = { ...speciesFields, rarity, countries: countries.map((c) => c.country).sort() };
+    captureWithoutBlob.reward = {
+      rarity,
+      xpGained: after.xp - before.xp,
+      levelBefore: before.level,
+      level: after.level,
+      leveledUp: after.level > before.level,
+      title: after.title,
+      newTitle: after.title !== before.title ? after.title : null,
+      progress: after,
+    };
     res.status(201).json(captureWithoutBlob);
   } catch (err) {
     next(err);

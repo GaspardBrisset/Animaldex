@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,9 +5,16 @@ import '../models/animal.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_silhouettes.dart';
 
-/// Carte d'un animal façon "case de boîte" Pokémon Home :
-/// capturé = cadre lumineux à la couleur de sa catégorie,
-/// non découvert = photo très floutée + cadenas.
+// Palette "case de boîte Pokémon Home" : lilas clair, bandeau supérieur numéroté.
+const Color _kCardBody = Color(0xFFF3E1F3);
+const Color _kLockedHeader = Color(0xFFBBA5DE);
+const Color _kLockedDot = Color(0xFF9D89C7);
+const Color _kLockedSilhouette = Color(0xFFB7A2D6);
+const Color _kInk = Color(0xFF4B3A78);
+
+/// Carte d'un animal façon Pokémon Home :
+/// - non découvert = case lilas pâle, silhouette de la catégorie dans un cercle, "???"
+/// - capturé = bandeau à la couleur de la catégorie, photo ronde, nom lisible.
 class AnimalCard extends StatelessWidget {
   final Animal animal;
   final VoidCallback onTap;
@@ -25,6 +31,10 @@ class AnimalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = categoryColor(animal.category);
     final captured = animal.captured;
+    final rarity = rarityOf(animal.rarity);
+    final legendary = animal.rarity == 'legendary';
+    // Les couleurs de rareté sont pensées pour fond sombre : on les fonce sur fond clair.
+    final rarityInk = HSLColor.fromColor(rarity.color).withLightness(0.42).toColor();
 
     final card = GestureDetector(
       onTap: onTap,
@@ -32,98 +42,67 @@ class AnimalCard extends StatelessWidget {
         tag: 'animal-${animal.id}',
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: captured
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [color, color.withValues(alpha: 0.35)],
-                  )
-                : null,
-            color: captured ? null : kSurfaceBorder,
+            borderRadius: BorderRadius.circular(10),
             boxShadow: [
-              if (captured)
-                BoxShadow(
-                  color: color.withValues(alpha: 0.45),
-                  blurRadius: 16,
-                  spreadRadius: 1,
-                ),
+              if (captured && legendary)
+                BoxShadow(color: kGold.withValues(alpha: 0.75), blurRadius: 18, spreadRadius: 1),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 6,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
-          padding: EdgeInsets.all(captured ? 2.5 : 1),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(captured ? 17.5 : 19),
+            borderRadius: BorderRadius.circular(10),
             child: ColoredBox(
-              color: kSurface,
+              color: _kCardBody,
               child: Column(
                 children: [
+                  _Header(index: index, captured: captured, color: color, sparkle: captured && legendary),
                   Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _buildPicture(color),
-                        Positioned(
-                          top: 6,
-                          left: 6,
-                          child: _NumberBadge(index: index, color: color),
-                        ),
-                        if (!captured)
-                          const Center(
-                            child: Icon(Icons.lock_rounded, color: Colors.white54, size: 26),
-                          ),
-                        if (captured)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: kGold,
-                              ),
-                              child: const Icon(Icons.check_rounded, size: 11, color: Colors.black87),
-                            ),
-                          ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Center(child: _buildCircle(color)),
                     ),
                   ),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      border: Border(top: BorderSide(color: color.withValues(alpha: captured ? 0.6 : 0.2))),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    padding: const EdgeInsets.fromLTRB(7, 4, 7, 5),
+                    color: Colors.white.withValues(alpha: 0.55),
+                    child: Row(
                       children: [
-                        Text(
-                          captured ? animal.name : '???',
-                          style: gameHeading(
-                            size: 13,
-                            color: captured ? Colors.white : Colors.white38,
-                          ).copyWith(height: 1.1),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Icon(categoryIcon(animal.category), size: 10, color: color),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                animal.habitat,
-                                style: const TextStyle(color: Colors.white38, fontSize: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                captured ? animal.name : '???',
+                                style: gameHeading(
+                                  size: 12,
+                                  color: captured ? _kInk : _kLockedSilhouette,
+                                ).copyWith(height: 1.1),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                            ),
+                              Text(
+                                animal.habitat,
+                                style: TextStyle(
+                                  color: _kInk.withValues(alpha: 0.55),
+                                  fontSize: 9,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        // La rareté reste visible même si l'animal n'est pas découvert.
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < rarity.stars; i++)
+                              Icon(Icons.diamond_rounded, size: 8, color: rarityInk),
                           ],
                         ),
                       ],
@@ -139,61 +118,89 @@ class AnimalCard extends StatelessWidget {
 
     final animated = card.animate().fadeIn(duration: 300.ms).scale(begin: const Offset(0.9, 0.9));
 
+    if (captured && legendary) {
+      // Légendaire : reflet doré qui balaie la carte en boucle, comme une carte holographique.
+      return animated
+          .animate(onPlay: (c) => c.repeat())
+          .shimmer(duration: 2400.ms, color: const Color(0xCCFFE08A), angle: 0.6);
+    }
+
     return captured
-        ? animated.shimmer(delay: 300.ms, duration: 1200.ms, color: Colors.white24)
+        ? animated.shimmer(delay: 300.ms, duration: 1200.ms, color: Colors.white38)
         : animated;
   }
 
-  Widget _buildPicture(Color color) {
+  /// Médaillon rond : photo de l'animal si capturé, silhouette de sa catégorie sinon.
+  Widget _buildCircle(Color color) {
     final url = animal.photoUrl;
 
-    if (url == null) {
-      return ColoredBox(
-        color: color.withValues(alpha: 0.12),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: SvgPicture.asset(
-            silhouetteForCategory(animal.category),
-            colorFilter: ColorFilter.mode(color.withValues(alpha: 0.5), BlendMode.srcIn),
-          ),
+    return AspectRatio(
+      aspectRatio: 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: animal.captured ? 0.8 : 0.35),
+          border: animal.captured ? Border.all(color: color, width: 2) : null,
         ),
-      );
-    }
-
-    if (animal.captured) {
-      return Image.network(url, fit: BoxFit.cover, width: double.infinity);
-    }
-
-    // Non découvert : photo très floutée, teintée à la couleur de la catégorie.
-    return ClipRect(
-      child: ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: ColorFiltered(
-          colorFilter: ColorFilter.mode(color.withValues(alpha: 0.35), BlendMode.modulate),
-          child: Image.network(url, fit: BoxFit.cover, width: double.infinity),
+        child: ClipOval(
+          child: animal.captured && url != null
+              ? Image.network(url, fit: BoxFit.cover, width: double.infinity, height: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SvgPicture.asset(
+                    silhouetteForCategory(animal.category),
+                    colorFilter: ColorFilter.mode(
+                      animal.captured ? color.withValues(alpha: 0.7) : _kLockedSilhouette,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
         ),
       ),
     );
   }
 }
 
-class _NumberBadge extends StatelessWidget {
+/// Bandeau supérieur "● N° 001".
+class _Header extends StatelessWidget {
   final int index;
+  final bool captured;
   final Color color;
-  const _NumberBadge({required this.index, required this.color});
+  final bool sparkle;
+  const _Header({required this.index, required this.captured, required this.color, this.sparkle = false});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.7)),
-      ),
-      child: Text(
-        '#${(index + 1).toString().padLeft(3, '0')}',
-        style: gameHeading(size: 10, color: Colors.white70),
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      color: captured ? color : _kLockedHeader,
+      child: Row(
+        children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: captured ? kGold : _kLockedDot,
+            ),
+            child: captured
+                ? const Icon(Icons.check_rounded, size: 9, color: Colors.black87)
+                : null,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            'N° ${(index + 1).toString().padLeft(3, '0')}',
+            style: gameHeading(size: 12, color: Colors.white),
+          ),
+          if (sparkle) ...[
+            const Spacer(),
+            const Icon(Icons.auto_awesome, size: 13, color: kGold)
+                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .fade(begin: 0.3, end: 1, duration: 900.ms)
+                .scale(begin: const Offset(0.7, 0.7), end: const Offset(1.15, 1.15), duration: 900.ms),
+          ],
+        ],
       ),
     );
   }

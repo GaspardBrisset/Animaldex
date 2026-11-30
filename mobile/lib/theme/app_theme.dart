@@ -126,3 +126,20 @@ ThemeData buildAppTheme() {
     ),
   );
 }
+
+// ---- Raretés ----------------------------------------------------------------
+class Rarity {
+  final String label;
+  final Color color;
+  final int stars;
+  const Rarity(this.label, this.color, this.stars);
+}
+
+const Map<String, Rarity> kRarities = {
+  'common': Rarity('Commun', Color(0xFF9AA5C4), 1),
+  'uncommon': Rarity('Peu commun', Color(0xFF4DE1C1), 2),
+  'rare': Rarity('Rare', Color(0xFFB388FF), 3),
+  'legendary': Rarity('Légendaire', kGold, 4),
+};
+
+Rarity rarityOf(String key) => kRarities[key] ?? kRarities['common']!;

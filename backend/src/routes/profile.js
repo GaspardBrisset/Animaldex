@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const sharp = require('sharp');
+const bcrypt = require('bcryptjs');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
@@ -39,6 +40,57 @@ router.put('/', async (req, res, next) => {
     });
 
     res.json(toPublicUser(user));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Change le mot de passe (il faut fournir l'actuel).
+router.put('/password', async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Mot de passe actuel et nouveau mot de passe requis' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Le nouveau mot de passe doit faire au moins 6 caractères' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: req.userId } });
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(401).json({ error: 'Mot de passe actuel incorrect' });
+    }
+
+    await prisma.user.update({
+      where: { id: req.userId },
+      data: { password: await bcrypt.hash(newPassword, 10) },
+    });
+
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Supprime définitivement le compte et toutes ses données (captures, photos, amitiés, avatar).
+router.delete('/', async (req, res, next) => {
+  try {
+    const { password } = req.body || {};
+
+    const user = await prisma.user.findUnique({ where: { id: req.userId } });
+    if (!user || !password || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: 'Mot de passe incorrect' });
+    }
+
+    // Pas de suppression en cascade sur Capture/Friendship dans le schéma : on les retire à la main.
+    await prisma.$transaction([
+      prisma.capture.deleteMany({ where: { userId: req.userId } }),
+      prisma.friendship.deleteMany({ where: { OR: [{ userId: req.userId }, { friendId: req.userId }] } }),
+      prisma.user.delete({ where: { id: req.userId } }), // l'avatar part en cascade
+    ]);
+
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

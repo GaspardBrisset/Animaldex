@@ -1,6 +1,6 @@
 # Récap du projet — Pokédex Animaux (Animaldex)
 
-> Fichier à redonner à Claude pour reprendre le travail. Dernière mise à jour : 2026-11-29.
+> Fichier à redonner à Claude pour reprendre le travail. Dernière mise à jour : 2026-11-30.
 > L'utilisateur parle français, travaille sous Windows / PowerShell. Répondre en français.
 
 ## Le projet
@@ -40,12 +40,26 @@ node prisma/seed.js
 - Animaux non découverts très floutés ; style « jeu vidéo / Pokémon Home » (`mobile/lib/theme/app_theme.dart`).
 - Photos de capture passées en octets (`Uint8List`) pour que ça marche sur le web.
 
+### Ajouts du 2026-11-30 (aucun changement de schéma BDD : tout est calculé à la volée)
+- **Rareté** (`backend/src/services/rarity.js`) : commun / peu commun / rare / légendaire selon le rang d'observations dans le pays (50 / 30 / 15 / 5 %). Diamants sur les cartes et la fiche ; les légendaires brillent en boucle.
+- **Cartes style Pokémon Home** (`widgets/animal_card.dart`) : bandeau « N° », silhouette de catégorie dans un cercle pour les non découverts (plus de flou ni de cadenas), photo ronde pour les capturés.
+- **XP, niveaux, titres** (`services/xp.js`) : 10 / 25 / 60 / 150 XP par capture selon la rareté, coût croissant (100, 150, 200…), titres de « Curieux » (niv. 1) à « Légende vivante » (niv. 30). Carte niveau sur Accueil, Profil et fiche d'un ami. `POST /captures` renvoie un bloc `reward` (+XP, montée de niveau, nouveau titre) affiché dans l'écran de révélation.
+- **Fiche stats d'un ami** (`GET /api/stats/friend/:friendId`, `friend_stats_screen.dart`) : toi vs lui (total, catégories, raretés, pays) + accès à ses médailles.
+- **Accueil** (`GET /api/home`, `home_screen.dart`) : niveau, série de jours (heure de Paris), quête du jour (sans récompense XP pour l'instant), dernière capture, activité des amis.
+- **Succès** (`GET /api/home/achievements`, `achievements_screen.dart`) : 13 succès à paliers (étoiles).
+- **Réglages** (`settings_screen.dart`) : changer le mot de passe (`PUT /api/profile/password`), déconnexion, suppression du compte (`DELETE /api/profile`, mot de passe requis), revoir le guide.
+- **Onglet Amis séparé** (`friends_screen.dart`), **Historique** des captures par mois (`history_screen.dart`), **guide de bienvenue** au premier lancement (`onboarding_screen.dart`), états vides soignés.
+- Navigation à 5 onglets : Accueil, Bestiaire (par défaut), Capturer, Amis, Profil. Pour démarrer sur l'Accueil : `_selectedIndex = _homeTab` dans `root_screen.dart`.
+- Rien de tout cela n'a été exécuté dans Flutter par Claude (pas de SDK dans son environnement) : à tester avec `flutter run -d chrome`.
+
 ## Reste à faire / à vérifier
 1. **Tester la prise de photo dans Chrome** après le correctif `MultipartFile is only supported where dart:io` (jamais confirmé par l'utilisateur).
 2. **Identifiants iNaturalist** dans `backend/.env` : `INAT_CLIENT_ID`, `INAT_CLIENT_SECRET`, `INAT_USERNAME`, `INAT_PASSWORD` sont vides → l'identification par photo échouera tant qu'ils ne sont pas remplis.
 3. Noms d'espèces en anglais (iNaturalist) : possible d'utiliser `locale=fr`.
 4. Ajouter d'autres pays (Suisse, Canada) via `fetch-animals.js` + seed.
-5. Restyler les écrans restants (login, caméra, profil, détail).
+5. Restyler les écrans restants (login, signup, caméra, profil « Moi », détail) dans le style jeu.
+8. Idée gardée pour plus tard : **carte des captures** (lat/lng sur `Capture`, permission de localisation, `flutter_map`/OpenStreetMap, position arrondie, amis ne la voient pas par défaut).
+9. Idées : bonus d'XP pour les quêtes (table à créer), classement entre amis, cris des animaux, notifications.
 6. Catégorie `other` : pas de silhouette ni de libellé dédiés.
 7. Lints `withOpacity` dépréciés (sans gravité).
 
@@ -55,6 +69,6 @@ node prisma/seed.js
 - Ne jamais commiter de secrets (`.env`).
 
 ## Architecture rapide
-- Backend : `src/routes/` (`animals`, `auth`, `captures`, `countries`, `profile`, `avatars`, `stats`, `friends`, `medals`, `identify`), `src/services/` (`taxa.js` = création d'espèce hors catalogue, `medals.js`), `prisma/` (`schema.prisma`, `schema.sql`, `seed.js`), `scripts/fetch-animals.js`.
+- Backend : `src/routes/` (`animals`, `auth`, `captures`, `countries`, `profile`, `avatars`, `stats`, `friends`, `medals`, `identify`, `home`), `src/services/` (`taxa.js` = création d'espèce hors catalogue, `medals.js`, `rarity.js`, `xp.js`, `profileStats.js`, `streak.js`, `achievements.js`), `prisma/` (`schema.prisma`, `schema.sql`, `seed.js`), `scripts/fetch-animals.js`.
 - Modèle : `Species`, `SpeciesCountry` (espèce ↔ pays, avec nombre d'observations), `Capture` (photo BLOB, unique user+espèce), `User`, `Friendship`, `UserAvatar`.
-- Mobile : `lib/screens/` (collection, camera, capture_reveal, animal_detail, profile, login, root), `lib/services/api_service.dart` (tous les appels API), `lib/models/`, `lib/widgets/`, `lib/theme/`, `lib/utils/country_names.dart`.
+- Mobile : `lib/screens/` (home, collection, camera, capture_reveal, animal_detail, friends, friend_stats, friend_medals, history, achievements, settings, onboarding, profile, login, signup, root), `lib/services/api_service.dart` (tous les appels API), `lib/models/`, `lib/widgets/`, `lib/theme/`, `lib/utils/country_names.dart`.

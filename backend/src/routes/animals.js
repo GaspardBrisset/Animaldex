@@ -1,6 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
+const { getThresholds, rarityFor } = require('../services/rarity');
 const router = express.Router();
 
 router.use(requireAuth);
@@ -124,6 +125,7 @@ router.get('/', async (req, res, next) => {
       items = links.map((l) => ({ species: l.species, observationsCount: l.observationsCount }));
     }
 
+    const thresholds = await getThresholds(country);
     const speciesIds = items.map((i) => i.species.id);
 
     // Captures de l'utilisateur et pays de chaque espèce de la page, en deux requêtes.
@@ -151,6 +153,7 @@ router.get('/', async (req, res, next) => {
       return {
         ...species,
         observationsCount, // popularité dans le pays affiché
+        rarity: rarityFor(observationsCount, thresholds),
         countries: (countriesBySpeciesId.get(species.id) || []).sort(),
         captured: Boolean(capture),
         userPhotoUrl: hasPhoto
@@ -177,7 +180,9 @@ router.get('/:id', async (req, res, next) => {
     }
 
     const { countries, ...rest } = species;
-    res.json({ ...rest, countries: countries.map((c) => c.country).sort() });
+    const country = (req.query.country || '').toString().toUpperCase();
+    const rarity = country ? rarityFor(rest.observationsCount, await getThresholds(country)) : undefined;
+    res.json({ ...rest, rarity, countries: countries.map((c) => c.country).sort() });
   } catch (err) {
     next(err);
   }

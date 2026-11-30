@@ -539,17 +539,40 @@ class _AnimalGridState extends State<_AnimalGrid> with AutomaticKeepAliveClientM
       if (_failed) {
         return _ErrorRetry(message: 'Chargement impossible.', onRetry: _loadMore);
       }
+      final searching = widget.query.trim().isNotEmpty;
+      final IconData icon;
+      final String title;
+      final String text;
+      if (searching) {
+        icon = Icons.search_off_rounded;
+        title = 'Aucun résultat';
+        text = 'Aucun animal découvert ne correspond à « ${widget.query.trim()} ». '
+            'La recherche ne porte que sur les animaux que tu as capturés.';
+      } else if (widget.owned == 'owned') {
+        icon = Icons.camera_alt_rounded;
+        title = 'Rien de capturé ici';
+        text = 'Prends un animal en photo avec l\'onglet Capturer pour remplir cette page.';
+      } else if (widget.owned == 'missing') {
+        icon = Icons.emoji_events_rounded;
+        title = 'Bravo, tout est découvert !';
+        text = 'Tu as capturé tous les animaux de cette sélection.';
+      } else {
+        icon = Icons.pets_rounded;
+        title = 'Aucun animal à afficher';
+        text = 'Essaie une autre catégorie ou un autre pays.';
+      }
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text(
-            widget.query.trim().isNotEmpty
-                ? 'Aucun animal découvert ne correspond à « ${widget.query.trim()} ».'
-                : (widget.owned == 'owned'
-                    ? 'Tu n\'as encore rien capturé ici.'
-                    : 'Aucun animal à afficher.'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white54),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 48, color: kAccent),
+              const SizedBox(height: 12),
+              Text(title, style: gameHeading(size: 18)),
+              const SizedBox(height: 6),
+              Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+            ],
           ),
         ),
       );

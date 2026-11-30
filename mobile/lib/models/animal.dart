@@ -10,6 +10,9 @@ class Animal {
   final List<String> countries;
   final String? photoUrl;
   final int observationsCount;
+
+  /// Rareté dans le pays affiché : common, uncommon, rare ou legendary.
+  final String rarity;
   final String? wikipediaUrl;
   final String? description;
   final bool captured;
@@ -25,6 +28,7 @@ class Animal {
     this.countries = const [],
     this.photoUrl,
     required this.observationsCount,
+    this.rarity = 'common',
     this.wikipediaUrl,
     this.description,
     this.captured = false,
@@ -45,6 +49,7 @@ class Animal {
       ],
       photoUrl: json['photoUrl'] as String?,
       observationsCount: json['observationsCount'] as int? ?? 0,
+      rarity: json['rarity'] as String? ?? 'common',
       wikipediaUrl: json['wikipediaUrl'] as String?,
       description: json['description'] as String?,
       captured: captured,
@@ -63,6 +68,7 @@ class Animal {
       countries: countries,
       photoUrl: photoUrl,
       observationsCount: observationsCount,
+      rarity: rarity,
       wikipediaUrl: wikipediaUrl,
       description: description,
       captured: captured ?? this.captured,

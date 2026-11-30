@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../models/animal.dart';
+import '../theme/app_theme.dart';
 import '../utils/country_names.dart';
 import '../widgets/authenticated_network_image.dart';
 
@@ -171,7 +172,9 @@ class _LockedInfo extends StatelessWidget {
           'Non découvert',
           style: TextStyle(color: Colors.white38, fontSize: 26, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
+        _RarityChip(rarity: animal.rarity),
+        const SizedBox(height: 12),
         _InfoRow(label: 'Catégorie', value: animal.category, dimmed: true),
         _InfoRow(label: 'Lieu de vie', value: animal.habitat, dimmed: true),
         const SizedBox(height: 20),
@@ -245,7 +248,9 @@ class _UnlockedInfo extends StatelessWidget {
           animal.scientificName,
           style: const TextStyle(color: Colors.white54, fontStyle: FontStyle.italic, fontSize: 16),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
+        _RarityChip(rarity: animal.rarity),
+        const SizedBox(height: 12),
         _InfoRow(label: 'Catégorie', value: animal.category),
         _InfoRow(label: 'Lieu de vie', value: animal.habitat),
         _InfoRow(
@@ -296,6 +301,36 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pastille de rareté (Commun → Légendaire).
+class _RarityChip extends StatelessWidget {
+  final String rarity;
+  const _RarityChip({required this.rarity});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rarityOf(rarity);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: r.color.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: r.color),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < r.stars; i++) Icon(Icons.diamond_rounded, size: 12, color: r.color),
+            const SizedBox(width: 6),
+            Text(r.label, style: gameHeading(size: 13, color: r.color)),
+          ],
+        ),
       ),
     );
   }

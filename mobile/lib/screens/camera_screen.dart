@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:camera/camera.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models/animal.dart';
+import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../utils/page_transitions.dart';
 import 'human_easter_egg_screen.dart';
@@ -135,9 +136,9 @@ class _CameraScreenState extends State<CameraScreen> {
 
     // Le serveur enregistre la capture et renvoie la fiche complète de l'animal
     // (rangé "hors catalogue" s'il n'est pas dans le catalogue du pays).
-    final Animal animal;
+    final ({Animal animal, CaptureReward reward}) result;
     try {
-      animal = await _apiService.capture(
+      result = await _apiService.capture(
         animalId: suggestion.taxonId,
         country: widget.countryCode,
         photo: _lastPhoto,
@@ -158,7 +159,8 @@ class _CameraScreenState extends State<CameraScreen> {
       fadeScaleRoute(
         CaptureRevealScreen(
           photo: _lastPhoto!,
-          animal: animal,
+          animal: result.animal,
+          reward: result.reward,
         ),
       ),
     );

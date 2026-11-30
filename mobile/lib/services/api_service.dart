@@ -6,6 +6,7 @@ import '../models/collection.dart';
 import '../models/user_profile.dart';
 import '../models/friend.dart';
 import '../models/stats.dart';
+import '../models/home.dart';
 import '../models/medal.dart';
 import 'auth_service.dart';
 
@@ -114,9 +115,9 @@ class ApiService {
         .toList();
   }
 
-  /// Enregistre la capture et renvoie l'animal (le serveur l'ajoute "hors catalogue"
+  /// Enregistre la capture et renvoie l'animal + la récompense XP (le serveur l'ajoute "hors catalogue"
   /// s'il n'est pas dans le catalogue du pays). Lève une erreur au message lisible.
-  Future<Animal> capture({
+  Future<({Animal animal, CaptureReward reward})> capture({
     required int animalId,
     required String country,
     Uint8List? photo,
@@ -139,7 +140,9 @@ class ApiService {
       throw Exception(body['error'] ?? 'Erreur lors de la capture (${response.statusCode})');
     }
 
-    return Animal.fromJson(body['species'] as Map<String, dynamic>, captured: true);
+    final reward = CaptureReward.fromJson(body['reward'] as Map<String, dynamic>);
+    final animal = Animal.fromJson(body['species'] as Map<String, dynamic>, captured: true);
+    return (animal: animal, reward: reward);
   }
 
   Future<UserProfile> fetchProfile() async {
@@ -210,6 +213,85 @@ class ApiService {
     }
 
     return UserStats.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  /// Toutes les captures, de la plus récente à la plus ancienne.
+  Future<List<HistoryEntry>> fetchCaptureHistory() async {
+    final response = await http.get(Uri.parse('$baseUrl/captures'), headers: await _headers());
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors du chargement de l\'historique (${response.statusCode})');
+    }
+
+    final List<dynamic> data = jsonDecode(response.body) as List<dynamic>;
+    return data.map((raw) {
+      final json = raw as Map<String, dynamic>;
+      final hasPhoto = json['photoMimeType'] != null;
+      return HistoryEntry(
+        animal: Animal.fromJson(
+          json['species'] as Map<String, dynamic>,
+          captured: true,
+          userPhotoUrl: hasPhoto ? '$baseUrl/captures/${json['id']}/photo' : null,
+        ),
+        capturedAt: DateTime.parse(json['capturedAt'] as String).toLocal(),
+      );
+    }).toList();
+  }
+
+  Future<HomeData> fetchHome() async {
+    final response = await http.get(Uri.parse('$baseUrl/home'), headers: await _headers());
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors du chargement de l\'accueil (${response.statusCode})');
+    }
+
+    return HomeData.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  Future<AchievementsData> fetchAchievements() async {
+    final response = await http.get(Uri.parse('$baseUrl/home/achievements'), headers: await _headers());
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors du chargement des succès (${response.statusCode})');
+    }
+
+    return AchievementsData.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/profile/password'),
+      headers: await _headers(),
+      body: jsonEncode({'currentPassword': currentPassword, 'newPassword': newPassword}),
+    );
+
+    if (response.statusCode != 200) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      throw Exception(body['error'] ?? 'Impossible de changer le mot de passe');
+    }
+  }
+
+  /// Supprime définitivement le compte (mot de passe requis).
+  Future<void> deleteAccount(String password) async {
+    final request = http.Request('DELETE', Uri.parse('$baseUrl/profile'));
+    request.headers.addAll(await _headers());
+    request.body = jsonEncode({'password': password});
+    final response = await http.Response.fromStream(await request.send());
+
+    if (response.statusCode != 200) {
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      throw Exception(body['error'] ?? 'Impossible de supprimer le compte');
+    }
+  }
+
+  Future<FriendComparison> fetchFriendComparison(int friendId) async {
+    final response = await http.get(Uri.parse('$baseUrl/stats/friend/$friendId'), headers: await _headers());
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur lors du chargement des statistiques (${response.statusCode})');
+    }
+
+    return FriendComparison.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   Future<List<Medal>> fetchMedals() async {
