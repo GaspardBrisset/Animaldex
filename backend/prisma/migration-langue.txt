@@ -1,0 +1,43 @@
+MIGRATION BDD - Langue des noms d'animaux
+==========================================
+A lancer UNE SEULE FOIS sur la base de prod (o2switch > phpMyAdmin > onglet SQL).
+Branche : claude/langue-noms. Aucune donnee existante n'est modifiee ou perdue.
+
+En local (Laragon), tu peux aussi faire simplement, dans le dossier backend :
+    npx prisma db push
+(a la place du SQL ci-dessous).
+
+--------------------------------------------------------------
+1) Colonne "langue" sur les utilisateurs (les comptes existants passent en francais)
+--------------------------------------------------------------
+
+ALTER TABLE `User` ADD COLUMN `language` VARCHAR(5) NOT NULL DEFAULT 'fr';
+
+--------------------------------------------------------------
+2) Table des noms d'animaux par langue (remplie automatiquement depuis iNaturalist)
+--------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `SpeciesName` (
+  `speciesId` INT NOT NULL,
+  `locale` VARCHAR(5) NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`speciesId`, `locale`),
+  INDEX `idx_speciesname_locale_name` (`locale`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--------------------------------------------------------------
+3) Verification (facultatif)
+--------------------------------------------------------------
+
+SHOW COLUMNS FROM `User` LIKE 'language';
+SHOW TABLES LIKE 'SpeciesName';
+
+Resultat attendu : une ligne "language | varchar(5) | NO | | fr" et une ligne "SpeciesName".
+
+--------------------------------------------------------------
+Notes
+--------------------------------------------------------------
+- Si l'etape 1 repond "Duplicate column name 'language'", la colonne existe deja : passe a l'etape 2.
+- Les rubriques precedentes (rarete, XP, accueil, succes, amis, historique) n'ont besoin
+  d'AUCUN changement de base : elles sont calculees a partir des donnees existantes.
+- Apres la migration, redemarre le backend.
