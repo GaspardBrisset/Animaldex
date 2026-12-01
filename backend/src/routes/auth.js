@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
+const { isSupportedLanguage, DEFAULT_LANGUAGE } = require('../services/names');
 
 const router = express.Router();
 
@@ -20,7 +21,7 @@ function toPublicUser(user) {
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { email, password, username } = req.body;
+    const { email, password, username, language } = req.body;
 
     if (!email || !password || !username) {
       return res.status(400).json({ error: 'email, password et username sont requis' });
@@ -42,6 +43,7 @@ router.post('/register', async (req, res, next) => {
         email,
         password: hashedPassword,
         username,
+        language: isSupportedLanguage(language) ? language : DEFAULT_LANGUAGE,
         friendCode: generateFriendCode(),
       },
     });

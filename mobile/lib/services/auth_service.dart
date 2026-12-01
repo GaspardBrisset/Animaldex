@@ -18,11 +18,12 @@ class AuthService {
     required String email,
     required String password,
     required String username,
+    String language = 'fr',
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/auth/register'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password, 'username': username}),
+      body: jsonEncode({'email': email, 'password': password, 'username': username, 'language': language}),
     );
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;

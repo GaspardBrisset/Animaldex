@@ -172,6 +172,21 @@ class ApiService {
     return UserProfile.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
+  /// Change la langue des noms d'animaux.
+  Future<UserProfile> updateLanguage(String language) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/profile'),
+      headers: await _headers(),
+      body: jsonEncode({'language': language}),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Impossible de changer la langue (${response.statusCode})');
+    }
+
+    return UserProfile.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
   /// Envoie une nouvelle photo de profil (octets, compatible web et mobile).
   Future<UserProfile> uploadAvatar(List<int> bytes, String filename) async {
     final token = await _authService.getToken();

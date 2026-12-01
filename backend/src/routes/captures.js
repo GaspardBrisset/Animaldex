@@ -6,6 +6,7 @@ const requireAuthFlexible = require('../middleware/requireAuthFlexible');
 const { createOffCatalogSpecies } = require('../services/taxa');
 const { computeProfileStats } = require('../services/profileStats');
 const { getThresholds, rarityFor } = require('../services/rarity');
+const { getUserLocale, localizeNames } = require('../services/names');
 
 const router = express.Router();
 const upload = multer({
@@ -24,7 +25,8 @@ router.get('/', requireAuth, async (req, res, next) => {
 
     // On ne renvoie jamais photoData dans le JSON (trop lourd) : l'app charge
     // la photo séparément via GET /api/captures/:id/photo
-    const withoutBlobs = captures.map(({ photoData, ...rest }) => rest);
+    const species = await localizeNames(captures.map((c) => c.species), await getUserLocale(req.userId));
+    const withoutBlobs = captures.map(({ photoData, ...rest }, i) => ({ ...rest, species: species[i] }));
     res.json(withoutBlobs);
   } catch (err) {
     next(err);
@@ -86,7 +88,11 @@ router.post('/', requireAuth, upload.single('photo'), async (req, res, next) => 
 
     const { photoData: _omit, ...captureWithoutBlob } = capture;
     const { countries, ...speciesFields } = capture.species;
-    captureWithoutBlob.species = { ...speciesFields, rarity, countries: countries.map((c) => c.country).sort() };
+    const [localizedSpecies] = await localizeNames(
+      [{ ...speciesFields, rarity, countries: countries.map((c) => c.country).sort() }],
+      await getUserLocale(req.userId)
+    );
+    captureWithoutBlob.species = localizedSpecies;
     captureWithoutBlob.reward = {
       rarity,
       xpGained: after.xp - before.xp,

@@ -4,6 +4,7 @@ const requireAuth = require('../middleware/requireAuth');
 const { computeProfileStats } = require('../services/profileStats');
 const { computeStreak, dailyQuest, dayKey } = require('../services/streak');
 const { computeAchievements } = require('../services/achievements');
+const { getUserLocale, localizeNames } = require('../services/names');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -46,13 +47,14 @@ router.get('/', async (req, res, next) => {
           const latest = await prisma.capture.findFirst({
             where: { userId: f.friendId },
             orderBy: { capturedAt: 'desc' },
-            select: { capturedAt: true, species: { select: { name: true } } },
+            select: { capturedAt: true, species: { select: { id: true, name: true } } },
           });
           return latest
             ? {
                 id: f.friend.id,
                 username: f.friend.username,
                 avatarUrl: f.friend.avatarUrl,
+                speciesId: latest.species.id,
                 animalName: latest.species.name,
                 capturedAt: latest.capturedAt,
               }
@@ -64,6 +66,18 @@ router.get('/', async (req, res, next) => {
       .sort((a, b) => b.capturedAt - a.capturedAt)
       .slice(0, 3);
 
+    // Noms d'animaux dans la langue du joueur.
+    const locale = await getUserLocale(req.userId);
+    const localizedFriends = await localizeNames(
+      friendActivity.map((f) => ({ id: f.speciesId, name: f.animalName })),
+      locale
+    );
+    friendActivity.forEach((f, i) => {
+      f.animalName = localizedFriends[i].name;
+      delete f.speciesId;
+    });
+    const [lastLocalized] = lastCapture ? await localizeNames([lastCapture.species], locale) : [null];
+
     res.json({
       progress: stats.progress,
       totalCaptured: stats.totalCaptured,
@@ -72,7 +86,7 @@ router.get('/', async (req, res, next) => {
       lastCapture: lastCapture
         ? {
             animalId: lastCapture.species.id,
-            name: lastCapture.species.name,
+            name: lastLocalized.name,
             category: lastCapture.species.category,
             photoUrl: lastCapture.species.photoUrl,
             capturedAt: lastCapture.capturedAt,

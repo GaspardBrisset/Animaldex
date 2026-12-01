@@ -4,6 +4,7 @@ const sharp = require('sharp');
 const bcrypt = require('bcryptjs');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
+const { isSupportedLanguage } = require('../services/names');
 const router = express.Router();
 
 const upload = multer({
@@ -29,13 +30,18 @@ router.get('/', async (req, res, next) => {
 
 router.put('/', async (req, res, next) => {
   try {
-    const { username, country } = req.body;
+    const { username, country, language } = req.body;
+
+    if (language !== undefined && !isSupportedLanguage(language)) {
+      return res.status(400).json({ error: 'Langue non prise en charge' });
+    }
 
     const user = await prisma.user.update({
       where: { id: req.userId },
       data: {
         username: username ?? undefined,
         country: country ?? undefined,
+        language: language ?? undefined,
       },
     });
 
@@ -53,8 +59,8 @@ router.put('/password', async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'Mot de passe actuel et nouveau mot de passe requis' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ error: 'Le nouveau mot de passe doit faire au moins 6 caractères' });
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Le nouveau mot de passe doit faire au moins 8 caractères' });
     }
 
     const user = await prisma.user.findUnique({ where: { id: req.userId } });

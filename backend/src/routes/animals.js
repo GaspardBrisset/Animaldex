@@ -2,6 +2,7 @@ const express = require('express');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
 const { getThresholds, rarityFor } = require('../services/rarity');
+const { getUserLocale, localizeNames } = require('../services/names');
 const router = express.Router();
 
 router.use(requireAuth);
@@ -74,6 +75,7 @@ router.get('/', async (req, res, next) => {
     // La recherche ne porte que sur les animaux découverts : les autres restent
     // anonymes ("???"), la recherche ne doit pas révéler leur nom.
     const searching = query.length > 0;
+    const locale = await getUserLocale(req.userId);
 
     // Hors catalogue = forcément capturé : rien à "manquer" dans cette rubrique.
     if ((searching || offCatalog) && owned === 'missing') {
@@ -89,7 +91,17 @@ router.get('/', async (req, res, next) => {
       speciesFilter.captures = { none: { userId: req.userId } };
     }
     if (searching) {
-      speciesFilter.OR = [{ name: { contains: query } }, { scientificName: { contains: query } }];
+      // Noms déjà connus dans la langue du joueur (cache SpeciesName).
+      const localMatches = await prisma.speciesName.findMany({
+        where: { locale, name: { contains: query } },
+        select: { speciesId: true },
+        take: 500,
+      });
+      speciesFilter.OR = [
+        { name: { contains: query } },
+        { scientificName: { contains: query } },
+        { id: { in: localMatches.map((m) => m.speciesId) } },
+      ];
     }
 
     const skip = (page - 1) * limit;
@@ -162,7 +174,14 @@ router.get('/', async (req, res, next) => {
       };
     });
 
-    res.json({ country, animals, total, page, limit, hasMore: skip + items.length < total });
+    res.json({
+      country,
+      animals: await localizeNames(animals, locale),
+      total,
+      page,
+      limit,
+      hasMore: skip + items.length < total,
+    });
   } catch (err) {
     next(err);
   }
@@ -180,9 +199,10 @@ router.get('/:id', async (req, res, next) => {
     }
 
     const { countries, ...rest } = species;
+    const [localized] = await localizeNames([rest], await getUserLocale(req.userId));
     const country = (req.query.country || '').toString().toUpperCase();
     const rarity = country ? rarityFor(rest.observationsCount, await getThresholds(country)) : undefined;
-    res.json({ ...rest, rarity, countries: countries.map((c) => c.country).sort() });
+    res.json({ ...localized, rarity, countries: countries.map((c) => c.country).sort() });
   } catch (err) {
     next(err);
   }

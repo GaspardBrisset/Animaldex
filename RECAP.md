@@ -50,12 +50,14 @@ node prisma/seed.js
 - **Réglages** (`settings_screen.dart`) : changer le mot de passe (`PUT /api/profile/password`), déconnexion, suppression du compte (`DELETE /api/profile`, mot de passe requis), revoir le guide.
 - **Onglet Amis séparé** (`friends_screen.dart`), **Historique** des captures par mois (`history_screen.dart`), **guide de bienvenue** au premier lancement (`onboarding_screen.dart`), états vides soignés.
 - Navigation à 5 onglets : Accueil, Bestiaire (par défaut), Capturer, Amis, Profil. Pour démarrer sur l'Accueil : `_selectedIndex = _homeTab` dans `root_screen.dart`.
+- **Langue des noms d'animaux** : choisie à l'inscription (liste déroulante) et modifiable dans Réglages > Préférences (fr, en, es, de, it, nl, pt ; l'interface reste en français). `User.language` (défaut `fr`) + table `SpeciesName` (cache des noms par langue, rempli à la demande depuis iNaturalist `locale=xx`, via `services/names.js`). Les listes, captures, accueil, amis, identification et la recherche utilisent la langue du joueur. Les descriptions Wikipédia restent en anglais.
+  - **À faire sur la BDD** : `npx prisma db push` en local ; en prod (phpMyAdmin) : `ALTER TABLE `User` ADD COLUMN `language` VARCHAR(5) NOT NULL DEFAULT 'fr';` puis créer `SpeciesName` (voir `prisma/schema.sql`).
 - Rien de tout cela n'a été exécuté dans Flutter par Claude (pas de SDK dans son environnement) : à tester avec `flutter run -d chrome`.
 
 ## Reste à faire / à vérifier
 1. **Tester la prise de photo dans Chrome** après le correctif `MultipartFile is only supported where dart:io` (jamais confirmé par l'utilisateur).
 2. **Identifiants iNaturalist** dans `backend/.env` : `INAT_CLIENT_ID`, `INAT_CLIENT_SECRET`, `INAT_USERNAME`, `INAT_PASSWORD` sont vides → l'identification par photo échouera tant qu'ils ne sont pas remplis.
-3. Noms d'espèces en anglais (iNaturalist) : possible d'utiliser `locale=fr`.
+3. ~~Noms d'espèces en anglais~~ : fait (branche `claude/langue-noms`), voir ci-dessus.
 4. Ajouter d'autres pays (Suisse, Canada) via `fetch-animals.js` + seed.
 5. Restyler les écrans restants (login, signup, caméra, profil « Moi », détail) dans le style jeu.
 8. Idée gardée pour plus tard : **carte des captures** (lat/lng sur `Capture`, permission de localisation, `flutter_map`/OpenStreetMap, position arrondie, amis ne la voient pas par défaut).

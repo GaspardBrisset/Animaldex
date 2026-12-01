@@ -30,6 +30,17 @@ model Species {
   @@index([country])
 }
 
+/// Nom courant d'un taxon dans une langue (rempli à la demande depuis iNaturalist, `locale=fr`).
+/// Pas de clé étrangère : on y met aussi les taxons qui ne sont pas (encore) des espèces du catalogue.
+model SpeciesName {
+  speciesId Int
+  locale    String @db.VarChar(5)
+  name      String
+
+  @@id([speciesId, locale])
+  @@index([locale, name])
+}
+
 /// Appartenance d'une espèce au catalogue d'un pays (une espèce peut être dans
 /// plusieurs pays : renard en France ET en Belgique).
 model SpeciesCountry {
@@ -51,6 +62,7 @@ model User {
   bio          String       @default("") @db.Text
   avatarUrl    String?      @db.Text
   country      String? // pays "principal" de l'utilisateur, pour les stats
+  language     String       @default("fr") @db.VarChar(5) // langue des noms d'animaux (fr, en, es, de, it, nl, pt)
   friendCode   String       @unique
   createdAt    DateTime     @default(now())
   captures     Capture[]

@@ -28,12 +28,16 @@ CREATE TABLE IF NOT EXISTS `User` (
   `bio` TEXT NOT NULL,
   `avatarUrl` TEXT NULL,
   `country` VARCHAR(10) NULL,
+  `language` VARCHAR(5) NOT NULL DEFAULT 'fr',
   `friendCode` VARCHAR(50) NOT NULL,
   `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_user_email` (`email`),
   UNIQUE KEY `uniq_user_friendCode` (`friendCode`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Si la table User existe déjà sans la colonne language (langue des noms d'animaux) :
+-- ALTER TABLE `User` ADD COLUMN `language` VARCHAR(5) NOT NULL DEFAULT 'fr';
 
 -- Si la table User existe déjà sans la colonne country :
 -- ALTER TABLE `User` ADD COLUMN `country` VARCHAR(10) NULL;
@@ -89,4 +93,14 @@ CREATE TABLE IF NOT EXISTS `Friendship` (
   UNIQUE KEY `uniq_friendship_user_friend` (`userId`, `friendId`),
   CONSTRAINT `fk_friendship_user` FOREIGN KEY (`userId`) REFERENCES `User` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_friendship_friend` FOREIGN KEY (`friendId`) REFERENCES `User` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Noms d'espèces dans une langue (remplis à la demande depuis iNaturalist).
+-- Pas de clé étrangère : on y met aussi des taxons hors catalogue (suggestions d'identification).
+CREATE TABLE IF NOT EXISTS `SpeciesName` (
+  `speciesId` INT NOT NULL,
+  `locale` VARCHAR(5) NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`speciesId`, `locale`),
+  INDEX `idx_speciesname_locale_name` (`locale`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

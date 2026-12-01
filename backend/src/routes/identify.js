@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const sharp = require('sharp');
 const { getValidJwt } = require('../services/inaturalistAuth');
+const { getUserLocale, localizeNames } = require('../services/names');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -54,7 +55,13 @@ router.post('/', upload.single('photo'), async (req, res) => {
       score: r.combined_score,
     }));
 
-    res.json({ suggestions });
+    // Noms dans la langue du joueur (les suggestions viennent d'iNaturalist en version par défaut).
+    const localized = await localizeNames(
+      suggestions.map((sg) => ({ ...sg, id: sg.taxonId })),
+      await getUserLocale(req.userId)
+    );
+
+    res.json({ suggestions: localized.map(({ id, ...sg }) => sg) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Échec de l\'identification', details: err.message });

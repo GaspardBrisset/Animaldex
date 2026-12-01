@@ -1,6 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const requireAuth = require('../middleware/requireAuth');
+const { getUserLocale, localizeNames } = require('../services/names');
 const router = express.Router();
 
 router.use(requireAuth);
@@ -18,7 +19,7 @@ router.get('/', async (req, res, next) => {
         const latestCapture = await prisma.capture.findFirst({
           where: { userId: f.friendId },
           orderBy: { capturedAt: 'desc' },
-          select: { species: { select: { name: true } } },
+          select: { species: { select: { id: true, name: true } } },
         });
 
         return {
@@ -27,12 +28,24 @@ router.get('/', async (req, res, next) => {
           friendCode: f.friend.friendCode,
           avatarUrl: f.friend.avatarUrl,
           capturedCount,
-          latestAnimalName: latestCapture?.species.name ?? null,
+          latestSpecies: latestCapture?.species ?? null,
         };
       })
     );
 
-    res.json(friends);
+    // Nom du dernier animal dans la langue du joueur.
+    const withSpecies = friends.filter((f) => f.latestSpecies);
+    const localized = await localizeNames(
+      withSpecies.map((f) => f.latestSpecies),
+      await getUserLocale(req.userId)
+    );
+    withSpecies.forEach((f, i) => {
+      f.latestAnimalName = localized[i].name;
+    });
+
+    res.json(
+      friends.map(({ latestSpecies, ...f }) => ({ ...f, latestAnimalName: f.latestAnimalName ?? null }))
+    );
   } catch (err) {
     next(err);
   }

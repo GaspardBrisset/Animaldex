@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/languages.dart';
 import '../utils/page_transitions.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
@@ -17,6 +18,53 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     await AuthService().logout();
     if (context.mounted) await _goToLogin(context);
+  }
+
+  Future<void> _changeLanguage(BuildContext context) async {
+    final api = ApiService();
+    final String current;
+    try {
+      current = (await api.fetchProfile()).language;
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible de charger ton profil')));
+      }
+      return;
+    }
+    if (!context.mounted) return;
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: kSurface,
+        title: Text('Langue des noms d\'animaux', style: gameHeading(size: 18)),
+        children: [
+          for (final entry in kLanguages.entries)
+            ListTile(
+              title: Text(entry.value),
+              trailing: entry.key == current ? const Icon(Icons.check_rounded, color: kAccent) : null,
+              onTap: () => Navigator.pop(ctx, entry.key),
+            ),
+        ],
+      ),
+    );
+
+    if (chosen == null || chosen == current) return;
+
+    try {
+      await api.updateLanguage(chosen);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Noms en ${languageLabel(chosen)} : visibles au prochain chargement des listes')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
   }
 
   Future<void> _changePassword(BuildContext context) async {
@@ -43,7 +91,7 @@ class SettingsScreen extends StatelessWidget {
               TextField(
                 controller: next,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Nouveau mot de passe (6 caractères min.)'),
+                decoration: const InputDecoration(labelText: 'Nouveau mot de passe (8 caractères min.)'),
               ),
               if (error != null)
                 Padding(
@@ -169,6 +217,13 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+              _Group(title: 'Préférences', children: [
+                _Item(
+                  icon: Icons.translate_rounded,
+                  label: 'Langue des noms d\'animaux',
+                  onTap: () => _changeLanguage(context),
+                ),
+              ]),
               _Group(title: 'Compte', children: [
                 _Item(
                   icon: Icons.lock_outline_rounded,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../utils/languages.dart';
 import '../utils/page_transitions.dart';
 import 'root_screen.dart';
 
@@ -16,6 +17,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  String _language = kDefaultLanguage;
   bool _loading = false;
   String? _error;
 
@@ -30,6 +32,7 @@ class _SignupScreenState extends State<SignupScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
         username: _usernameController.text.trim(),
+        language: _language,
       );
 
       if (!mounted) return;
@@ -74,6 +77,18 @@ class _SignupScreenState extends State<SignupScreen> {
                 obscureText: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: _decoration('Mot de passe (8 caractères min.)'),
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                value: _language,
+                dropdownColor: const Color(0xFF1E1E1E),
+                style: const TextStyle(color: Colors.white),
+                decoration: _decoration('Langue des noms d\'animaux'),
+                items: [
+                  for (final entry in kLanguages.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                ],
+                onChanged: (value) => setState(() => _language = value ?? kDefaultLanguage),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 14),
