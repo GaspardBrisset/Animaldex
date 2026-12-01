@@ -17,25 +17,43 @@ const TIERS = [
 
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map(); // country -> { at, thresholds }
+const pending = new Map(); // country -> Promise (évite les calculs en double simultanés)
 
 // Seuils décroissants : thresholds[i] = observations en dessous desquelles on passe au palier i+1.
+// On ne charge pas tout le catalogue : un count + 3 lectures ciblées (skip) sur l'index (country, observationsCount).
+async function computeThresholds(country) {
+  const n = await prisma.speciesCountry.count({ where: { country } });
+  if (n === 0) return [];
+
+  return Promise.all(
+    TIERS.slice(1).map(async (t) => {
+      const row = await prisma.speciesCountry.findFirst({
+        where: { country },
+        select: { observationsCount: true },
+        orderBy: { observationsCount: 'desc' },
+        skip: Math.min(n - 1, Math.floor(t.from * n)),
+      });
+      return row.observationsCount;
+    })
+  );
+}
+
 async function getThresholds(country) {
   const hit = cache.get(country);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.thresholds;
 
-  const rows = await prisma.speciesCountry.findMany({
-    where: { country },
-    select: { observationsCount: true },
-    orderBy: { observationsCount: 'desc' },
-  });
-
-  const n = rows.length;
-  const thresholds = n === 0
-    ? []
-    : TIERS.slice(1).map((t) => rows[Math.min(n - 1, Math.floor(t.from * n))].observationsCount);
-
-  cache.set(country, { at: Date.now(), thresholds });
-  return thresholds;
+  if (!pending.has(country)) {
+    pending.set(
+      country,
+      computeThresholds(country)
+        .then((thresholds) => {
+          cache.set(country, { at: Date.now(), thresholds });
+          return thresholds;
+        })
+        .finally(() => pending.delete(country))
+    );
+  }
+  return pending.get(country);
 }
 
 function rarityFor(observationsCount, thresholds) {

@@ -27,6 +27,7 @@ async function computeProfileStats(userId) {
   const byRarity = { common: 0, uncommon: 0, rare: 0, legendary: 0 };
   const capturedByCountry = new Map();
   let offCatalog = 0;
+  const mains = [];
 
   for (const { species } of captures) {
     byCategory[species.category] = (byCategory[species.category] || 0) + 1;
@@ -42,8 +43,16 @@ async function computeProfileStats(userId) {
 
     // Rareté mesurée dans le pays où l'espèce est la plus observée.
     const main = species.countries.reduce((a, b) => (b.observationsCount > a.observationsCount ? b : a));
-    const thresholds = await getThresholds(main.country);
-    byRarity[rarityFor(main.observationsCount, thresholds)] += 1;
+    mains.push(main);
+  }
+
+  // Seuils de chaque pays chargés en parallèle (une seule fois par pays), puis rareté calculée sans attente.
+  const countries = [...new Set(mains.map((m) => m.country))];
+  const thresholdsByCountry = new Map(
+    await Promise.all(countries.map(async (c) => [c, await getThresholds(c)]))
+  );
+  for (const main of mains) {
+    byRarity[rarityFor(main.observationsCount, thresholdsByCountry.get(main.country))] += 1;
   }
 
   const byCountry = [...capturedByCountry.entries()]
