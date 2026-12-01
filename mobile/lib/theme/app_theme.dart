@@ -143,3 +143,48 @@ const Map<String, Rarity> kRarities = {
 };
 
 Rarity rarityOf(String key) => kRarities[key] ?? kRarities['common']!;
+
+// ---- Libellés de catégories (français) --------------------------------------
+const Map<String, String> kCategoryLabels = {
+  'mammal': 'Mammifères',
+  'bird': 'Oiseaux',
+  'reptile': 'Reptiles',
+  'amphibian': 'Amphibiens',
+  'fish': 'Poissons',
+  'insect': 'Insectes',
+  'arachnid': 'Arachnides',
+  'mollusk': 'Mollusques',
+  'other': 'Autres',
+};
+
+String categoryLabel(String category) => kCategoryLabels[category] ?? category;
+
+// ---- Champs et boutons au style jeu ------------------------------------------
+InputDecoration gameInputDecoration(String label, {IconData? icon}) {
+  OutlineInputBorder border(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color),
+      );
+
+  return InputDecoration(
+    labelText: label.isEmpty ? null : label,
+    labelStyle: const TextStyle(color: Colors.white54),
+    prefixIcon: icon != null ? Icon(icon, color: kAccent, size: 20) : null,
+    filled: true,
+    fillColor: kSurface,
+    border: border(kSurfaceBorder),
+    enabledBorder: border(kSurfaceBorder),
+    focusedBorder: border(kAccent),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+  );
+}
+
+ButtonStyle gamePrimaryButtonStyle({double vertical = 16}) {
+  return ElevatedButton.styleFrom(
+    backgroundColor: kAccent,
+    foregroundColor: Colors.black87,
+    padding: EdgeInsets.symmetric(vertical: vertical, horizontal: 20),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    textStyle: gameHeading(size: 16),
+  );
+}

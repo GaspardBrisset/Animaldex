@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/page_transitions.dart';
 import 'signup_screen.dart';
 import 'root_screen.dart';
@@ -43,78 +45,74 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+      body: GameBackground(
+        child: SafeArea(
           child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Icon(Icons.pets, size: 64, color: Colors.green),
-                const SizedBox(height: 12),
-                const Text(
-                  'Bestiaire',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 40),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _decoration('Email ou pseudo'),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _decoration('Mot de passe'),
-                ),
-                if (_error != null) ...[
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: kAccent.withValues(alpha: 0.15),
+                        border: Border.all(color: kAccent, width: 3),
+                        boxShadow: [BoxShadow(color: kAccent.withValues(alpha: 0.4), blurRadius: 28)],
+                      ),
+                      child: const Icon(Icons.pets, size: 46, color: kAccent),
+                    ).animate().scale(begin: const Offset(0.7, 0.7), duration: 500.ms, curve: Curves.elasticOut),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Bestiaire', textAlign: TextAlign.center, style: gameHeading(size: 40)),
+                  const Text(
+                    'Photographie, découvre, collectionne',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white54, fontSize: 13),
+                  ),
+                  const SizedBox(height: 36),
+                  TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: gameInputDecoration('Email ou pseudo', icon: Icons.person_outline_rounded),
+                  ),
                   const SizedBox(height: 14),
-                  Text(_error!, style: const TextStyle(color: Colors.redAccent), textAlign: TextAlign.center),
+                  TextField(
+                    controller: _passwordController,
+                    obscureText: true,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: gameInputDecoration('Mot de passe', icon: Icons.lock_outline_rounded),
+                    onSubmitted: (_) => _loading ? null : _login(),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 14),
+                    Text(_error!, style: const TextStyle(color: Colors.redAccent), textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: _loading ? null : _login,
+                    style: gamePrimaryButtonStyle(),
+                    child: Text(_loading ? 'Connexion...' : 'Se connecter'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => Navigator.push(context, fadeScaleRoute(const SignupScreen())),
+                    child: const Text(
+                      'Pas encore de compte ? Créer un compte',
+                      style: TextStyle(color: kAccent),
+                    ),
+                  ),
                 ],
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _loading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: Text(_loading ? 'Connexion...' : 'Se connecter'),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(context, fadeScaleRoute(const SignupScreen()));
-                  },
-                  child: const Text(
-                    'Pas encore de compte ? Créer un compte',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  InputDecoration _decoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white54),
-      filled: true,
-      fillColor: const Color(0xFF1E1E1E),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     );
   }
 }

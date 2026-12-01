@@ -54,7 +54,7 @@ class _CaptureRevealScreenState extends State<CaptureRevealScreen> {
   Widget build(BuildContext context) {
     final reward = widget.reward;
     final legendary = widget.animal.rarity == 'legendary';
-    final haloColor = legendary ? kGold : Colors.green;
+    final haloColor = legendary ? kGold : kAccent;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -123,7 +123,7 @@ class _CaptureRevealScreenState extends State<CaptureRevealScreen> {
               const SizedBox(height: 6),
               Text(
                 legendary ? 'Capture légendaire !' : 'Ajouté au bestiaire !',
-                style: TextStyle(color: legendary ? kGold : Colors.greenAccent, fontSize: 14),
+                style: TextStyle(color: legendary ? kGold : kAccentAccent, fontSize: 14),
               ).animate(delay: 1100.ms).fadeIn(duration: 400.ms),
               if (reward != null && reward.xpGained > 0) ...[
                 const SizedBox(height: 14),

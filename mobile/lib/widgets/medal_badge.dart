@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../models/medal.dart';
 
 const Map<String, Color> _tierColors = {
@@ -29,7 +30,7 @@ class MedalBadge extends StatelessWidget {
       width: 100,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: kSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: hasTier ? color : Colors.white12, width: hasTier ? 2 : 1),
       ),

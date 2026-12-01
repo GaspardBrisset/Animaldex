@@ -128,7 +128,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     hintStyle: const TextStyle(color: Colors.white38),
                     prefixIcon: const Icon(Icons.search, color: Colors.white38),
                     filled: true,
-                    fillColor: const Color(0xFF1E1E1E),
+                    fillColor: kSurface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
@@ -141,7 +141,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               const SizedBox(width: 10),
               ElevatedButton(
                 onPressed: _searching ? null : _search,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                style: ElevatedButton.styleFrom(backgroundColor: kAccent),
                 child: _searching
                     ? const SizedBox(
                         width: 18,
@@ -270,9 +270,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: kSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.green.shade400),
+        border: Border.all(color: kAccent.shade400),
       ),
       child: Row(
         children: [
@@ -298,7 +298,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           else
             ElevatedButton(
               onPressed: _adding ? null : _confirmAdd,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+              style: ElevatedButton.styleFrom(backgroundColor: kAccent),
               child: Text(_adding ? '...' : 'Ajouter'),
             ),
         ],

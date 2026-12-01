@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../models/animal.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/page_transitions.dart';
 import 'human_easter_egg_screen.dart';
 import 'capture_reveal_screen.dart';
@@ -179,27 +180,38 @@ class _CameraScreenState extends State<CameraScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final idle = _state == _CameraFlowState.idle;
+
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        title: const Text('Capturer un animal'),
-        backgroundColor: const Color(0xFF1E1E1E),
-      ),
       body: Stack(
         children: [
-          switch (_state) {
-            _CameraFlowState.idle => _buildCameraPreview(),
-            _CameraFlowState.capturing => const _CenteredLoader(label: 'Prise de la photo...'),
-            _CameraFlowState.identifying => const _CenteredLoader(label: 'Analyse en cours...'),
-            _CameraFlowState.confirming => _buildConfirmation(),
-            _CameraFlowState.notFound => _buildNotFound(),
-            _CameraFlowState.permissionDenied => _buildPermissionDenied(),
-          },
+          Positioned.fill(
+            child: idle ? _buildCameraPreview() : GameBackground(child: SafeArea(child: _buildStateBody())),
+          ),
+          // Titre par-dessus la caméra
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text('Capturer', style: gameHeading(size: 30)),
+            ),
+          ),
           if (_showFlash)
-            Container(color: Colors.white).animate().fadeOut(duration: 150.ms),
+            Positioned.fill(child: Container(color: Colors.white).animate().fadeOut(duration: 150.ms)),
         ],
       ),
     );
+  }
+
+  Widget _buildStateBody() {
+    return switch (_state) {
+      _CameraFlowState.idle => _buildCameraPreview(),
+      _CameraFlowState.capturing => const _CenteredLoader(label: 'Prise de la photo...'),
+      _CameraFlowState.identifying => const _CenteredLoader(label: 'Analyse en cours...'),
+      _CameraFlowState.confirming => _buildConfirmation(),
+      _CameraFlowState.notFound => _buildNotFound(),
+      _CameraFlowState.permissionDenied => _buildPermissionDenied(),
+    };
   }
 
   Widget _buildCameraPreview() {
@@ -220,6 +232,7 @@ class _CameraScreenState extends State<CameraScreen> {
           fit: StackFit.expand,
           children: [
             CameraPreview(_controller!),
+            const _ViewfinderFrame(),
             Positioned(
               bottom: 30,
               left: 0,
@@ -233,7 +246,8 @@ class _CameraScreenState extends State<CameraScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white,
-                      border: Border.all(color: Colors.green, width: 4),
+                      border: Border.all(color: kAccent, width: 5),
+                      boxShadow: [BoxShadow(color: kAccent.withValues(alpha: 0.5), blurRadius: 16)],
                     ),
                   ),
                 ),
@@ -261,7 +275,7 @@ class _CameraScreenState extends State<CameraScreen> {
           const SizedBox(height: 24),
           Text(
             'On dirait un(e) ${suggestion.name} !',
-            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+            style: gameHeading(size: 24),
             textAlign: TextAlign.center,
           ).animate(delay: 150.ms).fadeIn(duration: 350.ms).slideY(begin: 0.2, end: 0),
           const SizedBox(height: 4),
@@ -278,18 +292,18 @@ class _CameraScreenState extends State<CameraScreen> {
                 icon: const Icon(Icons.close),
                 label: const Text('Non'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey.shade800,
+                  backgroundColor: kSurface,
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: kSurfaceBorder),
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: _confirmSuggestion,
                 icon: const Icon(Icons.check),
                 label: const Text('Oui, c\'est ça'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                ),
+                style: gamePrimaryButtonStyle(vertical: 14),
               ),
             ],
           ).animate(delay: 350.ms).fadeIn(duration: 350.ms),
@@ -305,7 +319,7 @@ class _CameraScreenState extends State<CameraScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.help_outline, size: 64, color: Colors.white38),
+            const Icon(Icons.help_outline_rounded, size: 64, color: kAccent),
             const SizedBox(height: 16),
             const Text(
               'On n\'a pas réussi à identifier cet animal.',
@@ -315,7 +329,7 @@ class _CameraScreenState extends State<CameraScreen> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _resetToIdle,
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+              style: gamePrimaryButtonStyle(vertical: 14),
               child: const Text('Réessayer'),
             ),
           ],
@@ -331,7 +345,7 @@ class _CameraScreenState extends State<CameraScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.no_photography, size: 64, color: Colors.white38),
+            const Icon(Icons.no_photography_rounded, size: 64, color: kAccent),
             const SizedBox(height: 16),
             const Text(
               'L\'accès à la caméra est nécessaire pour capturer des animaux.',
@@ -348,7 +362,7 @@ class _CameraScreenState extends State<CameraScreen> {
                   await _setupCamera();
                 }
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+              style: gamePrimaryButtonStyle(vertical: 14),
               child: const Text('Autoriser la caméra'),
             ),
           ],
@@ -368,7 +382,7 @@ class _CenteredLoader extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.pets, color: Colors.green, size: 40)
+          const Icon(Icons.pets, color: kAccent, size: 40)
               .animate(onPlay: (c) => c.repeat(reverse: true))
               .scale(
                 duration: 600.ms,
@@ -376,7 +390,7 @@ class _CenteredLoader extends StatelessWidget {
                 end: const Offset(1.15, 1.15),
               ),
           const SizedBox(height: 16),
-          const CircularProgressIndicator(color: Colors.green),
+          const CircularProgressIndicator(color: kAccent),
           const SizedBox(height: 16),
           Text(label, style: const TextStyle(color: Colors.white70))
               .animate(onPlay: (c) => c.repeat(reverse: true))
@@ -384,6 +398,50 @@ class _CenteredLoader extends StatelessWidget {
               .then()
               .fadeOut(duration: 800.ms),
         ],
+      ),
+    );
+  }
+}
+
+/// Cadre de visée : quatre coins lumineux par-dessus l'aperçu de la caméra.
+class _ViewfinderFrame extends StatelessWidget {
+  const _ViewfinderFrame();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget corner({required bool top, required bool left}) {
+      final side = BorderSide(color: kAccent.withValues(alpha: 0.9), width: 4);
+      return Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          border: Border(
+            top: top ? side : BorderSide.none,
+            bottom: top ? BorderSide.none : side,
+            left: left ? side : BorderSide.none,
+            right: left ? BorderSide.none : side,
+          ),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(top && left ? 12 : 0),
+            topRight: Radius.circular(top && !left ? 12 : 0),
+            bottomLeft: Radius.circular(!top && left ? 12 : 0),
+            bottomRight: Radius.circular(!top && !left ? 12 : 0),
+          ),
+        ),
+      );
+    }
+
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(36, 90, 36, 140),
+        child: Stack(
+          children: [
+            Align(alignment: Alignment.topLeft, child: corner(top: true, left: true)),
+            Align(alignment: Alignment.topRight, child: corner(top: true, left: false)),
+            Align(alignment: Alignment.bottomLeft, child: corner(top: false, left: true)),
+            Align(alignment: Alignment.bottomRight, child: corner(top: false, left: false)),
+          ],
+        ),
       ),
     );
   }

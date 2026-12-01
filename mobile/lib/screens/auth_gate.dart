@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
 import 'root_screen.dart';
@@ -27,8 +28,8 @@ class _AuthGateState extends State<AuthGate> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
-            backgroundColor: Color(0xFF121212),
-            body: Center(child: CircularProgressIndicator(color: Colors.green)),
+            backgroundColor: kBgBottom,
+            body: Center(child: CircularProgressIndicator(color: kAccent)),
           );
         }
 

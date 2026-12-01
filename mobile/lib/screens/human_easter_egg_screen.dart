@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class HumanEasterEggScreen extends StatelessWidget {
   final Uint8List photo;
@@ -10,7 +11,7 @@ class HumanEasterEggScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: kBgBottom,
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -42,9 +43,9 @@ class HumanEasterEggScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E1E),
+                    color: kSurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withOpacity(0.4)),
+                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
                   ),
                   child: const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,10 +104,10 @@ class HumanEasterEggScreen extends StatelessWidget {
                   height: 64,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF1E1E1E),
+                    color: kSurface,
                     border: Border.all(color: Colors.redAccent, width: 2),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 8),
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 8),
                     ],
                   ),
                   child: const Icon(Icons.close, color: Colors.white, size: 28),

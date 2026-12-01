@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../models/medal.dart';
 import '../services/api_service.dart';
 import '../widgets/medal_badge.dart';
@@ -26,10 +27,10 @@ class _FriendMedalsScreenState extends State<FriendMedalsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: kBgBottom,
       appBar: AppBar(
         title: Text('Médailles de ${widget.friendUsername}'),
-        backgroundColor: const Color(0xFF1E1E1E),
+        backgroundColor: kSurface,
       ),
       body: FutureBuilder<List<Medal>>(
         future: _medalsFuture,

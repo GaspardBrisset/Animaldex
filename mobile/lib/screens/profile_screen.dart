@@ -23,13 +23,8 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF121212),
-      appBar: AppBar(
-        title: const Text('Profil'),
-        backgroundColor: const Color(0xFF1E1E1E),
-      ),
-      body: const _MeTab(),
+    return const Scaffold(
+      body: GameBackground(child: SafeArea(child: _MeTab())),
     );
   }
 }
@@ -140,13 +135,15 @@ class _MeTabState extends State<_MeTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              tooltip: 'Réglages',
-              onPressed: () => Navigator.push(context, fadeScaleRoute(const SettingsScreen())),
-              icon: const Icon(Icons.settings_rounded, color: Colors.white70),
-            ),
+          Row(
+            children: [
+              Expanded(child: Text('Profil', style: gameHeading(size: 32))),
+              IconButton(
+                tooltip: 'Réglages',
+                onPressed: () => Navigator.push(context, fadeScaleRoute(const SettingsScreen())),
+                icon: const Icon(Icons.settings_rounded, color: Colors.white70),
+              ),
+            ],
           ),
           Center(
             child: GestureDetector(
@@ -154,8 +151,11 @@ class _MeTabState extends State<_MeTab> {
               child: Stack(
                 children: [
                   CircleAvatar(
+                    radius: 56,
+                    backgroundColor: kAccent,
+                    child: CircleAvatar(
                     radius: 52,
-                    backgroundColor: Colors.grey.shade800,
+                    backgroundColor: kSurface,
                     backgroundImage: _profile?.avatarUrl != null
                         ? NetworkImage(_profile!.avatarUrl!)
                         : null,
@@ -164,6 +164,7 @@ class _MeTabState extends State<_MeTab> {
                         : (_profile?.avatarUrl == null
                             ? const Icon(Icons.person, size: 52, color: Colors.white38)
                             : null),
+                    ),
                   ),
                   Positioned(
                     right: 0,
@@ -171,11 +172,11 @@ class _MeTabState extends State<_MeTab> {
                     child: Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: Colors.green,
+                        color: kAccent,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF121212), width: 3),
+                        border: Border.all(color: kBgBottom, width: 3),
                       ),
-                      child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                      child: const Icon(Icons.camera_alt, size: 16, color: Colors.black87),
                     ),
                   ),
                 ],
@@ -202,7 +203,7 @@ class _MeTabState extends State<_MeTab> {
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
             value: _selectedCountry,
-            dropdownColor: const Color(0xFF1E1E1E),
+            dropdownColor: kSurface,
             style: const TextStyle(color: Colors.white),
             decoration: _inputDecoration(),
             hint: const Text('Choisir un pays', style: TextStyle(color: Colors.white38)),
@@ -246,12 +247,12 @@ class _MeTabState extends State<_MeTab> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
+                color: kSurface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.qr_code, color: Colors.green),
+                  const Icon(Icons.qr_code, color: kAccent),
                   const SizedBox(width: 10),
                   Text(
                     'Code ami : ${_profile!.friendCode}',
@@ -263,10 +264,7 @@ class _MeTabState extends State<_MeTab> {
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: _saving ? null : _save,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
+            style: gamePrimaryButtonStyle(vertical: 14),
             child: Text(_saving ? 'Sauvegarde...' : 'Enregistrer'),
           ),
           const SizedBox(height: 12),
@@ -293,15 +291,7 @@ class _MeTabState extends State<_MeTab> {
   }
 
   InputDecoration _inputDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: const Color(0xFF1E1E1E),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    );
+    return gameInputDecoration('');
   }
 
   Widget _buildStatsCard() {
@@ -309,7 +299,7 @@ class _MeTabState extends State<_MeTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
+        color: kSurface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -317,7 +307,7 @@ class _MeTabState extends State<_MeTab> {
         children: [
           Row(
             children: [
-              const Icon(Icons.emoji_events, color: Colors.green),
+              const Icon(Icons.emoji_events, color: kAccent),
               const SizedBox(width: 10),
               Text(
                 '${stats.totalCaptured} animaux capturés au total',

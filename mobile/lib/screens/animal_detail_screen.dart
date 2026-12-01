@@ -40,14 +40,14 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     final animal = widget.animal;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
-      body: Stack(
+      body: GameBackground(
+        child: Stack(
         children: [
           CustomScrollView(
             slivers: [
               SliverAppBar(
                 expandedHeight: 320,
-                backgroundColor: const Color(0xFF1E1E1E),
+                backgroundColor: kSurface,
                 automaticallyImplyLeading: widget.onClose == null,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Hero(
@@ -76,7 +76,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _currentPage == i ? Colors.green : Colors.white24,
+                            color: _currentPage == i ? kAccent : Colors.white24,
                           ),
                         );
                       }),
@@ -106,11 +106,11 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                     height: 64,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF1E1E1E),
-                      border: Border.all(color: Colors.green, width: 2),
+                      color: kSurface,
+                      border: Border.all(color: kAccent, width: 2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
+                          color: Colors.black.withValues(alpha: 0.4),
                           blurRadius: 8,
                         ),
                       ],
@@ -121,6 +121,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -168,14 +169,11 @@ class _LockedInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Non découvert',
-          style: TextStyle(color: Colors.white38, fontSize: 26, fontWeight: FontWeight.bold),
-        ),
+        Text('Non découvert', style: gameHeading(size: 30, color: Colors.white38)),
         const SizedBox(height: 8),
         _RarityChip(rarity: animal.rarity),
         const SizedBox(height: 12),
-        _InfoRow(label: 'Catégorie', value: animal.category, dimmed: true),
+        _InfoRow(label: 'Catégorie', value: categoryLabel(animal.category), dimmed: true),
         _InfoRow(label: 'Lieu de vie', value: animal.habitat, dimmed: true),
         const SizedBox(height: 20),
         const Text(
@@ -239,10 +237,7 @@ class _UnlockedInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          animal.name,
-          style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
-        ),
+        Text(animal.name, style: gameHeading(size: 30)),
         const SizedBox(height: 4),
         Text(
           animal.scientificName,
@@ -251,7 +246,7 @@ class _UnlockedInfo extends StatelessWidget {
         const SizedBox(height: 10),
         _RarityChip(rarity: animal.rarity),
         const SizedBox(height: 12),
-        _InfoRow(label: 'Catégorie', value: animal.category),
+        _InfoRow(label: 'Catégorie', value: categoryLabel(animal.category)),
         _InfoRow(label: 'Lieu de vie', value: animal.habitat),
         _InfoRow(
           label: 'Pays',
